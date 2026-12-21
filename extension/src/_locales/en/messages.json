@@ -1,0 +1,235 @@
+{
+  "extName": {
+    "message": "Lumiere Sync",
+    "description": "Name of the extension and of the desktop app."
+  },
+  "extDescription": {
+    "message": "Send downloads, media files and HLS streams to the Lumiere Sync desktop app.",
+    "description": "Store description, at most 132 characters."
+  },
+  "actionTitle": {
+    "message": "Lumiere Sync",
+    "description": "Tooltip of the toolbar button."
+  },
+  "commandBypass": {
+    "message": "Let the browser handle the next download",
+    "description": "Keyboard shortcut description."
+  },
+  "menuLink": {
+    "message": "Download with Lumiere Sync",
+    "description": "Context menu on a link."
+  },
+  "menuMedia": {
+    "message": "Download this media with Lumiere Sync",
+    "description": "Context menu on a video, audio or image."
+  },
+  "menuSelection": {
+    "message": "Download selected links with Lumiere Sync",
+    "description": "Context menu on selected text."
+  },
+  "resultApp": {
+    "message": "Sent to Lumiere Sync."
+  },
+  "resultRefused": {
+    "message": "Lumiere Sync did not accept it: $1",
+    "description": "$1 is the reason given by the app."
+  },
+  "resultRefusedNoReason": {
+    "message": "Lumiere Sync did not accept it."
+  },
+  "resultBrowser": {
+    "message": "Lumiere Sync did not answer. The browser is downloading the file instead."
+  },
+  "resultTab": {
+    "message": "Lumiere Sync did not answer. The address was opened in a new tab so the browser can handle it."
+  },
+  "resultUnsupported": {
+    "message": "Nothing to download here: only http and https addresses can be sent. Streamed video shows up under \"Media on this page\" once detection is on."
+  },
+  "resultFailed": {
+    "message": "Lumiere Sync did not answer and the browser cannot download this itself. Start the app and try again."
+  },
+  "openSettings": {
+    "message": "Settings"
+  },
+  "statusChecking": {
+    "message": "Looking for the Lumiere Sync app…"
+  },
+  "statusConnected": {
+    "message": "Connected to Lumiere Sync $1",
+    "description": "$1 is the app version."
+  },
+  "statusIncompatible": {
+    "message": "Lumiere Sync $1 answered, but it speaks a different protocol version. Update the app and the extension.",
+    "description": "$1 is the app version."
+  },
+  "statusUnreachable": {
+    "message": "The Lumiere Sync app did not answer."
+  },
+  "statusHelp": {
+    "message": "Install Lumiere Sync, or start it and turn on browser integration under Settings in the app, then try again. Until then the browser downloads files itself, so nothing is lost."
+  },
+  "retry": {
+    "message": "Try again"
+  },
+  "siteTitle": {
+    "message": "This site: $1",
+    "description": "$1 is a host name."
+  },
+  "siteCapture": {
+    "message": "Capture downloads from this site"
+  },
+  "captureOffHint": {
+    "message": "Automatic capture is off. Turn it on in Settings."
+  },
+  "bypassNext": {
+    "message": "Let the browser handle the next download"
+  },
+  "bypassArmed": {
+    "message": "The next download within one minute stays in the browser."
+  },
+  "siteAccess": {
+    "message": "Allow access to this site (its cookies for downloads, bypass key)"
+  },
+  "siteDetect": {
+    "message": "Detect media and HLS streams on this site"
+  },
+  "detectEnabledNote": {
+    "message": "Detection is on. Reload the page or start playback."
+  },
+  "detectAllHint": {
+    "message": "The browser shows only requests to this site itself. Media served from other servers stays invisible without access to all sites."
+  },
+  "grantAllSites": {
+    "message": "Allow access to all sites"
+  },
+  "mediaTitle": {
+    "message": "Media on this page"
+  },
+  "mediaEmpty": {
+    "message": "Nothing found yet. Reload the page or start playback."
+  },
+  "mediaDrmNote": {
+    "message": "Copy-protected (DRM) streams cannot be downloaded; the app refuses them."
+  },
+  "kindHls": {
+    "message": "HLS stream"
+  },
+  "kindAudio": {
+    "message": "Audio"
+  },
+  "kindVideo": {
+    "message": "Video"
+  },
+  "download": {
+    "message": "Download"
+  },
+  "downloadNamed": {
+    "message": "Download $1 with Lumiere Sync",
+    "description": "Accessible name of a download button. $1 is a file name."
+  },
+  "sending": {
+    "message": "Sending to Lumiere Sync…"
+  },
+  "optionsTitle": {
+    "message": "Lumiere Sync settings"
+  },
+  "captureTitle": {
+    "message": "Automatic capture"
+  },
+  "captureEnable": {
+    "message": "Send browser downloads to Lumiere Sync"
+  },
+  "captureExplain": {
+    "message": "The browser asks for permission to manage downloads when you turn this on. If the app does not answer within two seconds, the browser keeps the download."
+  },
+  "captureTypes": {
+    "message": "File types"
+  },
+  "captureTypesHint": {
+    "message": "Extensions separated by commas, for example: zip, iso, mp4. Leave empty for all types."
+  },
+  "captureMinSize": {
+    "message": "Smallest size to capture (KiB)"
+  },
+  "captureExcluded": {
+    "message": "Never capture from these sites"
+  },
+  "captureOnly": {
+    "message": "Capture only from these sites (empty: all sites)"
+  },
+  "sitesHint": {
+    "message": "One site per line, for example: example.com. Subdomains are included."
+  },
+  "bypassKey": {
+    "message": "Key that keeps one download in the browser"
+  },
+  "keyNone": {
+    "message": "None"
+  },
+  "keyMeta": {
+    "message": "Windows / Command"
+  },
+  "bypassHint": {
+    "message": "Hold the key while you click a link. This works on sites you gave access to (below). Everywhere the keyboard shortcut and the button in the popup do the same."
+  },
+  "cookiesTitle": {
+    "message": "Cookies"
+  },
+  "cookiesEnable": {
+    "message": "Send a download's cookies to the app"
+  },
+  "cookiesHint": {
+    "message": "Only the cookies the browser itself would send to that address, only for that one download, and only for sites you gave access to. Needed for downloads behind a sign-in."
+  },
+  "accessTitle": {
+    "message": "Site access"
+  },
+  "accessExplain": {
+    "message": "Cookies, the bypass key and media detection need access to a site. Grant it per site from the popup, or for all sites here."
+  },
+  "accessAll": {
+    "message": "Allow access to all sites"
+  },
+  "accessNone": {
+    "message": "No single site has been given access."
+  },
+  "detectTitle": {
+    "message": "Media detection"
+  },
+  "detectExplain": {
+    "message": "Turn detection on for a site from the popup while you are on that site. It is active on:"
+  },
+  "detectNone": {
+    "message": "No sites."
+  },
+  "resetTitle": {
+    "message": "Defaults"
+  },
+  "resetExplain": {
+    "message": "Discard the changes made here and use the defaults from the Lumiere Sync app. Permissions you granted stay as they are."
+  },
+  "resetButton": {
+    "message": "Use the app's defaults"
+  },
+  "resetDone": {
+    "message": "Defaults restored."
+  },
+  "privacyTitle": {
+    "message": "Privacy"
+  },
+  "privacyText": {
+    "message": "This extension talks only to the Lumiere Sync app on this computer, through the browser's native messaging. It opens no network connection, contains no analytics and collects no data."
+  },
+  "remove": {
+    "message": "Remove"
+  },
+  "removeAccessFor": {
+    "message": "Remove access to $1",
+    "description": "$1 is a site pattern."
+  },
+  "removeDetectFor": {
+    "message": "Stop detecting media on $1",
+    "description": "$1 is a host name."
+  }
+}

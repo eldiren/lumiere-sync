@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AppStream metadata. Template: script/bundle-linux.sh fills @VERSION@ and
+     @DATE@. Add <url type="homepage"> and <screenshots> before submitting to a
+     software centre; they are left out because the project has none yet. -->
+<component type="desktop-application">
+  <id>app.lumiere_sync.LumiereSync</id>
+  <name>Lumiere Sync</name>
+  <summary>Transfer and synchronize files with remote storage</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <developer id="app.lumiere_sync">
+    <name>Lumiere Sync developers</name>
+  </developer>
+  <description>
+    <p>
+      Lumiere Sync is a file manager for remote storage. It browses, transfers
+      and synchronizes files between local folders, SFTP, FTP, S3, Storj and
+      HTTP servers, and accelerates downloads by fetching them in segments.
+    </p>
+    <p>
+      It comes with a command line tool, lsync, that uses the same engine.
+    </p>
+  </description>
+  <launchable type="desktop-id">app.lumiere_sync.LumiereSync.desktop</launchable>
+  <provides>
+    <binary>lumiere-sync</binary>
+    <binary>lsync</binary>
+  </provides>
+  <categories>
+    <category>Network</category>
+    <category>FileTransfer</category>
+    <category>Utility</category>
+  </categories>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>

@@ -1,0 +1,41 @@
+{
+  "manifest_version": 3,
+  "name": "__MSG_extName__",
+  "short_name": "Lumiere Sync",
+  "description": "__MSG_extDescription__",
+  "version": "0.0.0",
+  "default_locale": "en",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqkAKJhrjUosp3hG2OyyKB9EC7KBWfp1HNU0SwS79YI9mnP4D7bxnhtvATsm0gl4MrkXzo5SVzWXONJd7qiyPseWNYLa0nyaRQYVp8j4rb+mwTk+lvVBtn4gxINgtJISXpoDnfA+yqnLAkwaTupOW3lWbVPKkyylZRiiPb1pqeubtymHEfFHCJ/qxv/sVD1n1dlBnsxyd7Z3Bt1zVTOqrBhpAH7rMhJRAjopmAvdFwAJKKyOKFTIRiEYcTMeGjiVADsHo62fR35n/Fss2CA2WH5fX8+TdY5zxTTTgRJNc7Qwgd9QUAJgSDAiplEX087NwKvzAKDzcld4wpNk7zzH2VwIDAQAB",
+  "minimum_chrome_version": "116",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "__MSG_actionTitle__",
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    }
+  },
+  "options_ui": {
+    "page": "options/options.html",
+    "open_in_tab": false
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "commands": {
+    "bypass-next-download": {
+      "suggested_key": { "default": "Alt+Shift+L" },
+      "description": "__MSG_commandBypass__"
+    }
+  },
+  "permissions": ["nativeMessaging", "contextMenus", "storage", "activeTab"],
+  "optional_permissions": ["downloads", "cookies", "webRequest", "scripting"],
+  "optional_host_permissions": ["*://*/*"]
+}

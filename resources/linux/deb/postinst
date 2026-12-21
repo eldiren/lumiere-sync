@@ -1,0 +1,26 @@
+#!/bin/sh
+# Registers the browser native-messaging host for the user who ran the
+# installation (spec PKG-12). Never fails the installation.
+set -e
+
+if [ "$1" = "configure" ]; then
+    user=""
+    if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ]; then
+        user=$SUDO_USER
+    elif [ -n "${PKEXEC_UID:-}" ] && [ "$PKEXEC_UID" != "0" ]; then
+        user=$(getent passwd "$PKEXEC_UID" | cut -d: -f1)
+    fi
+    if [ -n "$user" ] && command -v runuser >/dev/null 2>&1; then
+        runuser -u "$user" -- /usr/bin/lsync extension register ||
+            echo "lumiere-sync: could not register the browser extension host for $user; turn it on in Settings or run: lsync extension register" >&2
+    else
+        echo "lumiere-sync: to connect the browser extension, each user runs: lsync extension register"
+    fi
+    if command -v update-desktop-database >/dev/null 2>&1; then
+        update-desktop-database -q /usr/share/applications || true
+    fi
+    if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+        gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor || true
+    fi
+fi
+exit 0

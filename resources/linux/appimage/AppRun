@@ -1,0 +1,19 @@
+#!/bin/sh
+# Entry point of the Lumiere Sync AppImage.
+#   LumiereSync.AppImage [args]        starts the application
+#   LumiereSync.AppImage lsync [args]  runs the command line tool
+# A symlink named "lsync" that points at the AppImage also runs the CLI.
+# The AppImage does not register the browser native-messaging host by itself;
+# that is done from Settings (spec PKG-12).
+set -e
+here=$(dirname "$(readlink -f "$0")")
+bin="$here/usr/lib/lumiere-sync"
+
+case "$(basename "${ARGV0:-}")" in
+    lsync) exec "$bin/lsync" "$@" ;;
+esac
+if [ "${1:-}" = "lsync" ]; then
+    shift
+    exec "$bin/lsync" "$@"
+fi
+exec "$bin/lumiere-sync" "$@"

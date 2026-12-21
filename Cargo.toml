@@ -1,0 +1,37 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2024"
+license = "GPL-3.0-only"
+
+[workspace.dependencies]
+ls-vfs = { path = "crates/ls-vfs" }
+ls-backends = { path = "crates/ls-backends" }
+ls-backend-storj = { path = "crates/ls-backend-storj" }
+ls-backend-sftp = { path = "crates/ls-backend-sftp" }
+ls-backend-ftp = { path = "crates/ls-backend-ftp" }
+ls-backend-s3 = { path = "crates/ls-backend-s3" }
+ls-remotes = { path = "crates/ls-remotes" }
+ls-ipc = { path = "crates/ls-ipc" }
+ls-xfer = { path = "crates/ls-xfer" }
+ls-sync = { path = "crates/ls-sync" }
+ls-engine = { path = "crates/ls-engine" }
+ls-config = { path = "crates/ls-config" }
+ls-testkit = { path = "crates/ls-testkit" }
+ls-update = { path = "crates/ls-update" }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 16
+strip = "symbols"
+panic = "abort"
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 1

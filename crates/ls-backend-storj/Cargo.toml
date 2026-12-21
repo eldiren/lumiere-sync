@@ -1,0 +1,21 @@
+[package]
+name = "ls-backend-storj"
+description = "Native Storj backend: drives the lsync-storj helper process (Go uplink library)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+ls-vfs.workspace = true
+async-stream = "0.3"
+async-trait = "0.1"
+bytes = "1"
+futures = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["process", "io-util", "sync", "rt", "time", "macros"] }
+tracing = "0.1"
+
+[dev-dependencies]
+ls-testkit.workspace = true
+tokio = { version = "1", features = ["full"] }

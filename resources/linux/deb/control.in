@@ -1,0 +1,16 @@
+Package: lumiere-sync
+Version: @DEB_VERSION@
+Architecture: @DEB_ARCH@
+Maintainer: @MAINTAINER@
+Installed-Size: @INSTALLED_SIZE@
+Depends: @DEPENDS@
+Recommends: libvulkan1
+Section: net
+Priority: optional
+Description: Transfer and synchronize files with remote storage
+ Lumiere Sync is a file manager for remote storage. It browses, transfers
+ and synchronizes files between local folders, SFTP, FTP, S3, Storj and
+ HTTP servers, and accelerates downloads by fetching them in segments.
+ .
+ This package contains the desktop application (lumiere-sync), the command
+ line tool (lsync) and the native-messaging host for the browser extension.

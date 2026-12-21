@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Entitlements for the hardened runtime, used only when the bundle is signed
+     with a Developer ID (script/bundle-macos.sh).
+
+     Lumiere Sync is not sandboxed: it is a file manager and needs the user's
+     files, the network, the keychain and the SSH agent, none of which need an
+     entitlement outside the App Sandbox. The Rust binaries and the Go helper do
+     not generate code at run time and load no third-party libraries, so no
+     hardened-runtime exception is requested. Add keys here only with a reason. -->
+<plist version="1.0">
+<dict>
+</dict>
+</plist>

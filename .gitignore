@@ -1,0 +1,6 @@
+/target/
+/dist/
+/build/
+*.lspart
+.DS_Store
+node_modules/

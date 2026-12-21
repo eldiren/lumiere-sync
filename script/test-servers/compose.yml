@@ -1,0 +1,63 @@
+# See docs/TESTING.md. Every port is open to this computer only.
+name: lumiere-sync-test
+x-files: &files
+  init: true  # vsftpd crashes if it has to look after orphaned processes as process 1
+  depends_on: { keys: { condition: service_completed_successfully } }
+services:
+  keys:
+    image: lumiere-sync-test-openssh
+    build: { context: ., target: openssh }
+    command: keys
+    volumes: ["${LSYNC_TEST_DIR:?set it to an empty folder}/keys:/keys"]
+  openssh:
+    <<: *files
+    image: lumiere-sync-test-openssh
+    build: { context: ., target: openssh }
+    command: openssh
+    ports: ["127.0.0.1:2222:22"]
+    volumes: ["${LSYNC_TEST_DIR}/keys:/keys:ro", "${LSYNC_TEST_DIR}/openssh:/data"]
+  vsftpd:
+    <<: *files
+    image: lumiere-sync-test-vsftpd
+    build: { context: ., target: vsftpd }
+    command: vsftpd
+    ports: ["127.0.0.1:2121:2121", "127.0.0.1:21210-21229:21210-21229"]
+    volumes: ["${LSYNC_TEST_DIR}/keys:/keys:ro", "vsftpd:/data"]
+  vsftpd-implicit:
+    <<: *files
+    image: lumiere-sync-test-vsftpd
+    build: { context: ., target: vsftpd }
+    command: vsftpd-implicit
+    ports: ["127.0.0.1:2990:2990", "127.0.0.1:21230-21249:21230-21249"]
+    volumes: ["${LSYNC_TEST_DIR}/keys:/keys:ro", "vsftpd-implicit:/data"]
+  proftpd:
+    <<: *files
+    image: lumiere-sync-test-proftpd
+    build: { context: ., target: proftpd }
+    command: proftpd
+    ports: ["127.0.0.1:2122:2122", "127.0.0.1:21250-21269:21250-21269"]
+    volumes: ["${LSYNC_TEST_DIR}/keys:/keys:ro", "${LSYNC_TEST_DIR}/proftpd:/data"]
+  proftpd-tls13:
+    <<: *files
+    image: lumiere-sync-test-proftpd
+    build: { context: ., target: proftpd }
+    command: proftpd-tls13
+    ports: ["127.0.0.1:2124:2124", "127.0.0.1:21290-21309:21290-21309"]
+    volumes: ["${LSYNC_TEST_DIR}/keys:/keys:ro", "${LSYNC_TEST_DIR}/proftpd-tls13:/data"]
+  pure-ftpd:
+    <<: *files
+    image: lumiere-sync-test-pure-ftpd
+    build: { context: ., target: pure-ftpd }
+    command: pure-ftpd
+    cap_add: [SYS_NICE, DAC_READ_SEARCH]
+    ports: ["127.0.0.1:2123:2123", "127.0.0.1:21270-21289:21270-21289"]
+    volumes: ["${LSYNC_TEST_DIR}/keys:/keys:ro", "${LSYNC_TEST_DIR}/pure-ftpd:/data"]
+  minio:
+    image: lumiere-sync-test-minio
+    build: { context: ., target: minio }
+    environment: { MINIO_ROOT_USER: tester, MINIO_ROOT_PASSWORD: s3cret-pass }
+    ports: ["127.0.0.1:19000:9000"]
+    volumes: ["${LSYNC_TEST_DIR}/minio:/data"]
+# vsftpd loses sight of a folder that is renamed while one of its connections is inside it, if the
+# data is on a Windows drive. On a Linux file system it does not.
+volumes: { vsftpd: {}, vsftpd-implicit: {} }

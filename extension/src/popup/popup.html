@@ -1,0 +1,60 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="light dark">
+  <title>Lumiere Sync</title>
+  <link rel="stylesheet" href="../ui/common.css">
+</head>
+<body class="popup">
+  <header>
+    <img src="../icons/icon-32.png" width="20" height="20" alt="">
+    <h1 data-i18n="extName"></h1>
+    <button type="button" id="open-options" class="link" data-i18n="openSettings"></button>
+  </header>
+
+  <section aria-labelledby="status-text">
+    <p role="status" aria-live="polite">
+      <span id="status-dot" class="dot" aria-hidden="true"></span><span id="status-text" data-i18n="statusChecking"></span>
+    </p>
+    <div id="status-help" hidden>
+      <p class="hint" data-i18n="statusHelp"></p>
+      <button type="button" id="retry" data-i18n="retry"></button>
+    </div>
+  </section>
+
+  <section id="site" hidden aria-labelledby="site-title">
+    <h2 id="site-title"></h2>
+    <label class="row">
+      <input type="checkbox" role="switch" id="site-capture">
+      <span data-i18n="siteCapture"></span>
+    </label>
+    <p id="capture-hint" class="hint" hidden data-i18n="captureOffHint"></p>
+    <p id="bypass-row" hidden>
+      <button type="button" id="bypass-next" data-i18n="bypassNext"></button>
+    </p>
+    <label class="row">
+      <input type="checkbox" role="switch" id="site-access">
+      <span data-i18n="siteAccess"></span>
+    </label>
+    <label class="row">
+      <input type="checkbox" role="switch" id="site-detect">
+      <span data-i18n="siteDetect"></span>
+    </label>
+    <p id="detect-hint" class="hint" hidden>
+      <span data-i18n="detectAllHint"></span>
+      <button type="button" id="grant-all" class="link" data-i18n="grantAllSites"></button>
+    </p>
+  </section>
+
+  <section id="media" hidden aria-labelledby="media-title">
+    <h2 id="media-title" data-i18n="mediaTitle"></h2>
+    <p id="media-empty" class="hint" data-i18n="mediaEmpty"></p>
+    <ul id="media-list" class="list"></ul>
+    <p class="hint" data-i18n="mediaDrmNote"></p>
+  </section>
+
+  <p id="result" role="status" aria-live="polite"></p>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

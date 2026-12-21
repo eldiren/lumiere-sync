@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Lumiere Sync
+GenericName=File Transfer and Sync
+Comment=Transfer and synchronize files between this computer and remote storage
+Exec=lumiere-sync
+Icon=app.lumiere_sync.LumiereSync
+Terminal=false
+Categories=Network;FileTransfer;Utility;
+Keywords=sftp;ftp;s3;storj;sync;download;transfer;
+StartupNotify=true

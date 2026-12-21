@@ -1,0 +1,78 @@
+[package]
+name = "ls-app"
+description = "Lumiere Sync desktop application"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "lumiere-sync"
+path = "src/main.rs"
+
+[features]
+# HTTP/3 trial for downloads (XFER-11).
+http3 = ["ls-engine/http3"]
+# Drive the running app from a script: GPUI_KIT_DRIVER=stdin (debug builds only).
+driver = ["gpui-kit/driver"]
+# Write frame times to the file named by LSYNC_FRAME_LOG (for lsync-bench app-frames).
+frame-log = []
+
+[dependencies]
+gpui-kit = "1"
+ls-vfs.workspace = true
+ls-engine.workspace = true
+# The progress of a running transfer (segments, phase) for its detail view (UI-8).
+ls-xfer.workspace = true
+ls-config.workspace = true
+ls-remotes.workspace = true
+ls-ipc.workspace = true
+ls-backends.workspace = true
+ls-sync.workspace = true
+ls-update.workspace = true
+sha2 = "0.10"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync"] }
+futures = "0.3"
+tokio-util = "0.7"
+# Folder changes for sync jobs that run when something changes (SYNC-13).
+notify = "9"
+# The update check (SEC-6): one plain request, see src/updates.rs.
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "json"] }
+semver = "1"
+# Removing secrets from log lines (UI-16).
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tracing = "0.1"
+# UI-18: notifications of the operating system, and keeping it awake during transfers.
+notify-rust = "4"
+keepawake = "0.6"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+
+# UI-18: the tray icon. On Linux it would need a GTK main loop, which this app does not run.
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
+tray-icon = "0.28"
+png = "0.18"
+
+[target.'cfg(windows)'.dependencies]
+raw-window-handle = "0.6"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_UI_Accessibility"] }
+
+[dev-dependencies]
+axum = "0.8"
+tokio = { version = "1", features = ["net"] }
+gpui-kit = { version = "1", features = ["test-support"] }
+tempfile = "3"
+# The SFTP server of ls-backend-sftp's tests.
+russh = { version = "0.66", default-features = false, features = ["ring"] }
+russh-sftp = { version = "4", features = ["raw-string"] }
+# The FTP server of ls-backend-ftp's tests, and the S3 server of ls-backend-s3's.
+libunftp = { version = "0.27", default-features = false, features = ["ring"] }
+unftp-sbe-fs = "0.4"
+ls-backend-s3.workspace = true
+s3s = "0.17"
+hyper = { version = "1", features = ["server", "http1"] }
+hyper-util = { version = "0.1", features = ["server-auto", "tokio"] }
+md-5 = "0.10"
+base64 = "0.22"
+bytes = "1"
+async-trait = "0.1"

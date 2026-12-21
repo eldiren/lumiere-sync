@@ -1,0 +1,28 @@
+[package]
+name = "ls-sync"
+description = "Folder synchronization: compare, plan, guards, state database and job files"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+ls-vfs.workspace = true
+ls-engine.workspace = true
+bytes = "1"
+futures = "0.3"
+tokio = { version = "1", features = ["sync", "time", "rt", "macros"] }
+tokio-util = "0.7"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.9"
+rusqlite = { version = "0.37", features = ["bundled"] }
+globset = "0.4"
+roxmltree = "0.21"
+thiserror = "2"
+
+[dev-dependencies]
+ls-testkit.workspace = true
+async-trait = "0.1"
+tokio = { version = "1", features = ["full"] }
+tempfile = "3"
+proptest = "1"

@@ -1,0 +1,17 @@
+#!/bin/sh
+# Removes the browser native-messaging host registration of the user who runs
+# the removal (spec PKG-12). Runs before the files go, while lsync still exists.
+set -e
+
+if [ "$1" = "remove" ]; then
+    user=""
+    if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ]; then
+        user=$SUDO_USER
+    elif [ -n "${PKEXEC_UID:-}" ] && [ "$PKEXEC_UID" != "0" ]; then
+        user=$(getent passwd "$PKEXEC_UID" | cut -d: -f1)
+    fi
+    if [ -n "$user" ] && command -v runuser >/dev/null 2>&1 && [ -x /usr/bin/lsync ]; then
+        runuser -u "$user" -- /usr/bin/lsync extension unregister || true
+    fi
+fi
+exit 0

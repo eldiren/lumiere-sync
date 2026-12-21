@@ -1,0 +1,22 @@
+[package]
+name = "ls-config"
+description = "Settings, remote profiles, paths and secret storage"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.9"
+directories = "6"
+thiserror = "2"
+keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
+chacha20poly1305 = "0.10"
+argon2 = "0.5"
+rand = "0.9"
+base64 = "0.22"
+
+[dev-dependencies]
+proptest = "1"
+tempfile = "3"

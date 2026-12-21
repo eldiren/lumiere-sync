@@ -1,0 +1,13 @@
+{
+  "name": "lumiere-sync-extension",
+  "private": true,
+  "type": "module",
+  "description": "Browser extension for Lumiere Sync (Chrome, Edge, Firefox). No runtime or build dependencies.",
+  "license": "GPL-3.0-only",
+  "scripts": {
+    "icons": "node scripts/make-icons.mjs",
+    "build": "node build.mjs",
+    "test": "node --test",
+    "validate": "node scripts/validate-manifests.mjs"
+  }
+}

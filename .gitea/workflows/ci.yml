@@ -1,0 +1,162 @@
+# CI for Lumiere Sync (Gitea Actions; the syntax is the GitHub Actions one).
+#
+# On each of the three systems it runs formatting, Clippy, the tests and then
+# the same bundle script a release uses, so the scripts cannot drift from the
+# release process (spec section 11).
+#
+# Runners: the `runs-on` labels below must exist on this Gitea instance.
+#   linux    a Docker runner; it must be privileged for the Flatpak step
+#            (flatpak-builder sandboxes its build with bubblewrap)
+#   macos    a host-mode runner on a Mac with Xcode and rustup
+#   windows  a host-mode runner with Visual Studio C++ tools, the Windows SDK
+#            and rustup
+# The bundle scripts never install anything; the "Install ..." steps here
+# provide what the scripts check for.
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: helpers/storj/go.mod
+          cache: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Rust (toolchain from rust-toolchain.toml)
+        run: |
+          command -v rustup >/dev/null || curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain none
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          "$HOME/.cargo/bin/rustup" show
+      - name: Install build packages and packagers
+        run: |
+          SUDO=""; [ "$(id -u)" = 0 ] || SUDO=sudo
+          $SUDO apt-get update
+          $SUDO apt-get install -y --no-install-recommends \
+            build-essential pkg-config curl ca-certificates file \
+            libwayland-dev libxcb1-dev libx11-xcb-dev libxkbcommon-dev libxkbcommon-x11-dev \
+            libfontconfig-dev libfreetype-dev libdbus-1-dev \
+            dpkg-dev rpm flatpak flatpak-builder librsvg2-common shellcheck
+          $SUDO curl -fsSL -o /usr/local/bin/appimagetool \
+            "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-$(uname -m).AppImage"
+          $SUDO chmod 755 /usr/local/bin/appimagetool
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y --noninteractive flathub org.freedesktop.Platform//25.08 org.freedesktop.Sdk//25.08
+      - name: Check the shell scripts
+        run: shellcheck -x script/bundle-all.sh script/bundle-linux.sh script/bundle-macos.sh script/lib/common.sh
+      - name: Format
+        run: cargo fmt --all -- --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Test
+        run: cargo test --workspace --locked
+      - name: Bundle (flatpak, deb, appimage, rpm)
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: '1' # no FUSE in a container
+          LINUX_GPG_KEY: ${{ secrets.LINUX_GPG_KEY }}
+        run: script/bundle-linux.sh
+      - uses: actions/upload-artifact@v3
+        if: always()
+        with:
+          name: lumiere-sync-linux
+          path: dist/
+          if-no-files-found: ignore
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: helpers/storj/go.mod
+          cache: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Rust (toolchain from rust-toolchain.toml, both Mac targets)
+        run: |
+          command -v rustup >/dev/null || curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain none
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          "$HOME/.cargo/bin/rustup" show
+          "$HOME/.cargo/bin/rustup" target add aarch64-apple-darwin x86_64-apple-darwin
+      - name: Format
+        run: cargo fmt --all -- --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Test
+        run: cargo test --workspace --locked
+      - name: Bundle (.app and .dmg)
+        env:
+          MACOS_CODESIGN_IDENTITY: ${{ secrets.MACOS_CODESIGN_IDENTITY }}
+          MACOS_NOTARY_KEYCHAIN_PROFILE: ${{ secrets.MACOS_NOTARY_KEYCHAIN_PROFILE }}
+        run: script/bundle-macos.sh --dmg
+      - uses: actions/upload-artifact@v3
+        if: always()
+        with:
+          name: lumiere-sync-macos
+          path: |
+            dist/*.zip
+            dist/*.dmg
+            dist/SHA256SUMS
+          if-no-files-found: ignore
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: helpers/storj/go.mod
+          cache: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Rust (toolchain from rust-toolchain.toml)
+        shell: powershell
+        run: |
+          if (-not (Get-Command rustup -ErrorAction SilentlyContinue)) {
+            Invoke-WebRequest https://win.rustup.rs/x86_64 -OutFile rustup-init.exe
+            .\rustup-init.exe -y --default-toolchain none
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            Remove-Item rustup-init.exe
+          }
+          Add-Content -Path $env:GITHUB_PATH -Value "$env:USERPROFILE\.cargo\bin"
+          & "$env:USERPROFILE\.cargo\bin\rustup.exe" show
+          exit $LASTEXITCODE
+      - name: Install Inno Setup
+        shell: powershell
+        run: |
+          $found = (Get-Command ISCC.exe -ErrorAction SilentlyContinue) -or (Test-Path "${env:ProgramFiles(x86)}\Inno Setup*\ISCC.exe")
+          if (-not $found) {
+            winget install --id JRSoftware.InnoSetup -e --silent --accept-source-agreements --accept-package-agreements
+            exit $LASTEXITCODE
+          }
+      - name: Format
+        run: cargo fmt --all -- --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Test
+        run: cargo test --workspace --locked
+      - name: Bundle (installer and portable zip)
+        shell: cmd
+        env:
+          WINDOWS_SIGN_CERT_SHA1: ${{ secrets.WINDOWS_SIGN_CERT_SHA1 }}
+        run: script\bundle-windows.cmd
+      - uses: actions/upload-artifact@v3
+        if: always()
+        with:
+          name: lumiere-sync-windows
+          path: dist/
+          if-no-files-found: ignore

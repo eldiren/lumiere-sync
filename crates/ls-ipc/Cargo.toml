@@ -1,0 +1,29 @@
+[package]
+name = "ls-ipc"
+description = "Single-instance ownership and the local command channel"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+# HTTP/3 trial for downloads (XFER-11).
+http3 = ["ls-engine/http3"]
+
+[dependencies]
+ls-vfs.workspace = true
+ls-engine.workspace = true
+ls-config.workspace = true
+ls-backends.workspace = true
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["sync", "time", "rt", "macros", "io-util"] }
+interprocess = { version = "2", features = ["tokio"] }
+fs4 = "0.13"
+rand = "0.9"
+tracing = "0.1"
+
+[dev-dependencies]
+proptest = "1"
+ls-testkit.workspace = true
+tokio = { version = "1", features = ["full"] }
+tempfile = "3"

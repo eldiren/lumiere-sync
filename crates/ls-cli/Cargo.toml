@@ -1,0 +1,44 @@
+[package]
+name = "ls-cli"
+description = "Lumiere Sync command line"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "lsync"
+path = "src/main.rs"
+
+[[bin]]
+name = "lsync-native-host"
+path = "src/native_host.rs"
+
+[features]
+# HTTP/3 trial for downloads (XFER-11).
+http3 = ["ls-engine/http3"]
+
+[dependencies]
+ls-vfs.workspace = true
+ls-engine.workspace = true
+ls-config.workspace = true
+ls-remotes.workspace = true
+ls-ipc.workspace = true
+ls-backends.workspace = true
+ls-sync.workspace = true
+tokio-util = "0.7"
+clap = { version = "4", features = ["derive"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "time", "sync", "io-util", "io-std"] }
+futures = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rpassword = "7"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.55"
+
+[dev-dependencies]
+proptest = "1"
+tempfile = "3"
+axum = "0.8"
+tokio = { version = "1", features = ["full"] }

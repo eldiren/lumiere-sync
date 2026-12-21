@@ -1,0 +1,44 @@
+# Flatpak manifest for Lumiere Sync. Template: script/bundle-linux.sh fills
+# @RUNTIME_VERSION@ and @TREE@ (the staged files, already built by cargo and
+# go on the host or in the release container). Nothing is compiled here.
+id: app.lumiere_sync.LumiereSync
+runtime: org.freedesktop.Platform
+runtime-version: '@RUNTIME_VERSION@'
+sdk: org.freedesktop.Sdk
+command: lumiere-sync
+# flatpak-builder before 1.4 (Ubuntu 22.04 has 1.2) runs appstream-compose,
+# which the runtime no longer contains. The module below does that step itself.
+appstream-compose: false
+
+# Permissions (spec PKG-10). Each one is explained in docs/BUILDING.md; keep
+# the two in step.
+finish-args:
+  # A file manager must reach the user's files, wherever they are.
+  - --filesystem=host
+  # Every remote backend and the download accelerator.
+  - --share=network
+  # Window on Wayland, or on X11 when there is no Wayland session.
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  # GPU rendering.
+  - --device=dri
+  # Credentials in the desktop keychain (Secret Service: GNOME Keyring, KWallet).
+  - --talk-name=org.freedesktop.secrets
+  # SSH agent, for SFTP key authentication.
+  - --socket=ssh-auth
+
+modules:
+  - name: lumiere-sync
+    buildsystem: simple
+    build-commands:
+      - cp -a tree/. /app/
+      # Name, description and icon for software centres.
+      - >-
+        appstreamcli compose --prefix=/ --origin=app.lumiere_sync.LumiereSync
+        --components=app.lumiere_sync.LumiereSync --result-root=/app
+        --data-dir=/app/share/app-info/xmls --icons-dir=/app/share/app-info/icons/flatpak /app
+    sources:
+      - type: dir
+        path: '@TREE@'
+        dest: tree

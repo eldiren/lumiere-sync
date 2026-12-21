@@ -1,0 +1,104 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="light dark">
+  <title>Lumiere Sync</title>
+  <link rel="stylesheet" href="../ui/common.css">
+</head>
+<body class="options">
+  <header>
+    <img src="../icons/icon-48.png" width="24" height="24" alt="">
+    <h1 data-i18n="optionsTitle"></h1>
+  </header>
+
+  <section aria-labelledby="status-text">
+    <p role="status" aria-live="polite">
+      <span id="status-dot" class="dot" aria-hidden="true"></span><span id="status-text" data-i18n="statusChecking"></span>
+    </p>
+    <div id="status-help" hidden>
+      <p class="hint" data-i18n="statusHelp"></p>
+      <button type="button" id="retry" data-i18n="retry"></button>
+    </div>
+  </section>
+
+  <section aria-labelledby="capture-title">
+    <h2 id="capture-title" data-i18n="captureTitle"></h2>
+    <label class="row">
+      <input type="checkbox" id="capture-enabled">
+      <span data-i18n="captureEnable"></span>
+    </label>
+    <p class="hint" data-i18n="captureExplain"></p>
+    <label class="field">
+      <span data-i18n="captureTypes"></span>
+      <input type="text" id="capture-extensions" spellcheck="false" autocomplete="off" aria-describedby="types-hint">
+    </label>
+    <p class="hint" id="types-hint" data-i18n="captureTypesHint"></p>
+    <label class="field">
+      <span data-i18n="captureMinSize"></span>
+      <input type="number" id="capture-min-size" min="0" step="1" inputmode="numeric">
+    </label>
+    <label class="field">
+      <span data-i18n="captureExcluded"></span>
+      <textarea id="capture-excluded" spellcheck="false" aria-describedby="sites-hint"></textarea>
+    </label>
+    <label class="field">
+      <span data-i18n="captureOnly"></span>
+      <textarea id="capture-only" spellcheck="false" aria-describedby="sites-hint"></textarea>
+    </label>
+    <p class="hint" id="sites-hint" data-i18n="sitesHint"></p>
+    <label class="field">
+      <span data-i18n="bypassKey"></span>
+      <select id="bypass-modifier" aria-describedby="bypass-hint">
+        <option value="none" data-i18n="keyNone"></option>
+        <option value="alt">Alt</option>
+        <option value="ctrl">Ctrl</option>
+        <option value="shift">Shift</option>
+        <option value="meta" data-i18n="keyMeta"></option>
+      </select>
+    </label>
+    <p class="hint" id="bypass-hint" data-i18n="bypassHint"></p>
+  </section>
+
+  <section aria-labelledby="cookies-title">
+    <h2 id="cookies-title" data-i18n="cookiesTitle"></h2>
+    <label class="row">
+      <input type="checkbox" id="send-cookies">
+      <span data-i18n="cookiesEnable"></span>
+    </label>
+    <p class="hint" data-i18n="cookiesHint"></p>
+  </section>
+
+  <section aria-labelledby="access-title">
+    <h2 id="access-title" data-i18n="accessTitle"></h2>
+    <p class="hint" data-i18n="accessExplain"></p>
+    <label class="row">
+      <input type="checkbox" id="all-sites">
+      <span data-i18n="accessAll"></span>
+    </label>
+    <p id="granted-empty" class="hint" data-i18n="accessNone"></p>
+    <ul id="granted-sites" class="list"></ul>
+  </section>
+
+  <section aria-labelledby="detect-title">
+    <h2 id="detect-title" data-i18n="detectTitle"></h2>
+    <p class="hint" data-i18n="detectExplain"></p>
+    <p id="detect-empty" class="hint" data-i18n="detectNone"></p>
+    <ul id="detect-sites" class="list"></ul>
+  </section>
+
+  <section aria-labelledby="reset-title">
+    <h2 id="reset-title" data-i18n="resetTitle"></h2>
+    <p class="hint" data-i18n="resetExplain"></p>
+    <button type="button" id="reset" data-i18n="resetButton"></button>
+  </section>
+
+  <section aria-labelledby="privacy-title">
+    <h2 id="privacy-title" data-i18n="privacyTitle"></h2>
+    <p class="hint" data-i18n="privacyText"></p>
+  </section>
+
+  <p id="result" role="status" aria-live="polite"></p>
+  <script type="module" src="options.js"></script>
+</body>
+</html>
