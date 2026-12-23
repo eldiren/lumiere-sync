@@ -26,8 +26,8 @@ node extension/scripts/make-icons.mjs                 # checks the icons (made b
 
 `build.mjs` writes `dist/<browser>/` (loadable as an unpacked extension) and
 `dist/LumiereSync-extension-<browser>-<version>.zip`. The version is read from
-`[workspace.package]` in the root `Cargo.toml` (spec PKG-4); the `0.0.0` in `src/manifest.json`
-is a placeholder. The archives are reproducible: same input, same bytes.
+`[workspace.package]` in the root `Cargo.toml` (spec PKG-4) and replaces the one in
+`src/manifest.json`, which is kept the same by hand. The archives are reproducible: same input, same bytes.
 
 To try a build: Chrome/Edge `chrome://extensions` > Developer mode > Load unpacked >
 `dist/chrome`; Firefox `about:debugging` > This Firefox > Load Temporary Add-on > the zip.

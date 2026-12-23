@@ -9,11 +9,9 @@ such as rclone, uplink, rsync and scp. Written in Rust, with a [GPUI](https://ww
 accounts, trials, paid editions, nag screens or advertising, and every feature is available to
 everyone.
 
-> **Status: 1.0.0.** It is built and tested on Windows 10. The
-> Linux packages build and their `lsync` starts, but the app has not been opened there. Nothing has
-> been built on macOS. It has not yet been used with real remote servers, only with
-> test servers. Keep a second copy of anything important. [docs/STATUS.md](docs/STATUS.md) lists
-> exactly what was checked and what was not.
+> **Status: 1.0.1.** It is built and tested on macOS, Windows 10 and Linux. Keep a
+> second copy of anything important. [docs/STATUS.md](docs/STATUS.md) lists exactly what was checked
+> and what was not.
 
 ## What it does
 
@@ -84,11 +82,17 @@ keeps its own list of trusted SSH servers instead of sharing `~/.ssh/known_hosts
 
 #### All Windows and Linux packages with one command
 
-On a Windows computer this builds the packages of the current version into `dist\`, with a
-`SHA256SUMS` file:
+This builds the packages of the current version into `dist`, with a `SHA256SUMS` file. On a
+Windows computer:
 
 ```bat
 script\bundle-all.cmd
+```
+
+On a Linux computer (x86_64):
+
+```sh
+script/bundle-all.sh
 ```
 
 | Name | File in `dist\` |
@@ -102,14 +106,22 @@ script\bundle-all.cmd
 
 Name one or more to build only those, for example `script\bundle-all.cmd deb setup-exe`.
 
-Besides the Windows tools from step 1 it needs:
+On Linux it needs only Docker or Podman: both the Linux and the Windows packages are built in
+containers. The Windows programs are built for the same target as on Windows, with clang and lld,
+and Wine runs the shader compiler and Inno Setup. The build downloads Microsoft's C runtime, Windows
+SDK libraries and `d3dcompiler_47.dll`, which come under Microsoft's licence terms. Pass
+`--no-container` to use the tools of the computer instead; `script/bundle-windows.sh --check` lists
+them. Packages built this way have not been started on Windows yet, so try them there before you
+hand them on.
+
+On Windows, besides the Windows tools from step 1, it needs:
 
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/), running. The Linux packages
   are built in a container, so nothing else is needed for them.
 - [Git for Windows](https://git-scm.com/download/win), for its `bash`.
 - [Inno Setup 6](https://jrsoftware.org/isinfo.php), for `setup-exe` only.
 
-`script\bundle-all.cmd --check` says what is missing without building anything. Pass
+`--check` says what is missing without building anything. Pass
 `--skip-extension` to build without the browser extension, and so without Node.js. The first run
 takes much longer, because it downloads and builds the container image.
 
@@ -123,13 +135,14 @@ Run each script on its own system. These also write to `dist/`.
 | Windows | `script\bundle-windows.cmd --portable-only` | portable `.zip` only |
 | Linux | `script/bundle-linux.sh` | `.flatpak`, `.deb`, `.AppImage`, `.rpm` |
 | Linux | `script/bundle-linux.sh appimage deb` | only the formats you name |
+| Linux | `script/bundle-windows.sh --container` | Windows installer `.exe` and portable `.zip`, built on Linux |
 | macOS | `script/bundle-macos.sh` | `.app` |
 | macOS | `script/bundle-macos.sh --dmg` | `.app` and `.dmg` |
 
 Each script checks for its tools first and prints how to install whatever is missing. Packages
 are unsigned unless signing variables are set. Details, signing and the container build for older
 Linux systems: [docs/BUILDING.md](docs/BUILDING.md). So far all Windows and Linux packages have been
-built, but the Windows installer has not been run. The macOS packages have not been built.
+built, and the app has been built on macOS.
 
 ### 4. Build the browser extension
 

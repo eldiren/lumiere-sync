@@ -1,0 +1,16 @@
+# A small Windows program for script/bundle-windows.sh: it compiles the HLSL
+# shaders of the app's renderer when the Windows packages are built on Linux,
+# where Microsoft's fxc.exe is not available. It is not part of the app.
+[package]
+name = "hlsl-compile"
+version = "0.0.0"
+edition = "2024"
+license = "GPL-3.0-only"
+publish = false
+
+# Not a member of the workspace above: it is built for Windows only, on its own.
+[workspace]
+
+[profile.release]
+opt-level = "s"
+panic = "abort"

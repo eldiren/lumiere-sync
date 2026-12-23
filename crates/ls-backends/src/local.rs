@@ -289,7 +289,13 @@ impl Backend for LocalBackend {
         &self.caps
     }
     fn endpoint_id(&self) -> String {
-        "local".into()
+        // Paths of a rooted backend start at its root, so it is not the same
+        // place as the whole machine or as a backend with another root: a
+        // server-side copy or a rename between them would use the wrong paths.
+        match &self.root {
+            Some(r) => format!("local:{}", r.to_string_lossy()),
+            None => "local".into(),
+        }
     }
     fn full_path(&self, p: &VPath) -> VPath {
         let Some(root) = &self.root else { return p.clone() };
@@ -767,5 +773,22 @@ pub(crate) mod hasher {
                 Self::Crc32c(c) => format!("{c:08x}"),
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_folder_used_as_a_remote_is_not_the_same_place_as_the_whole_machine() {
+        // Equal ids allow a server-side copy or a rename between two backends,
+        // which is only right when a path means the same thing in both.
+        let whole = LocalBackend::whole_machine();
+        let (a, b) = (LocalBackend::rooted("/srv/a"), LocalBackend::rooted("/srv/b"));
+        assert_eq!(whole.endpoint_id(), LocalBackend::whole_machine().endpoint_id());
+        assert_eq!(a.endpoint_id(), LocalBackend::rooted("/srv/a").endpoint_id());
+        assert_ne!(a.endpoint_id(), whole.endpoint_id());
+        assert_ne!(a.endpoint_id(), b.endpoint_id());
     }
 }

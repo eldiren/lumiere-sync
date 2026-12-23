@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
 # Build every Windows and Linux package of Lumiere Sync with one command, on a
-# Windows computer. The work is done by the two bundle scripts: the Windows one
-# runs here, the Linux one in its release container. See docs/BUILDING.md.
+# Windows or a Linux computer. The work is done by the bundle scripts:
 #
-# From cmd or PowerShell start script\bundle-all.cmd, from Git Bash this file.
+#   on Windows  script\bundle-windows.cmd here, script/bundle-linux.sh in its
+#               release container
+#   on Linux    script/bundle-linux.sh and script/bundle-windows.sh, each in
+#               its container
+#
+# On Windows start script\bundle-all.cmd from cmd or PowerShell, or this file
+# from Git Bash. On Linux start this file.
 set -euo pipefail
 
 PROG="script/bundle-all"
@@ -15,7 +20,8 @@ WINDOWS_FORMATS="win-zip setup-exe"
 
 usage() {
     cat <<'EOT'
-Usage: script\bundle-all.cmd [FORMAT...] [--check] [--skip-extension] [--help]
+Usage: script/bundle-all.sh  [FORMAT...] [--check] [--skip-extension] [--no-container] [--help]
+       script\bundle-all.cmd [FORMAT...] [--check] [--skip-extension] [--help]
 
 Builds the Windows and Linux packages of this version into dist\. FORMAT is any
 of the names below; with none, all six are built.
@@ -34,18 +40,23 @@ are replaced; other versions are left alone.
 Options:
   --check           only check that the required tools are there
   --skip-extension  do not build or include the browser extension
+  --no-container    on Linux: build with the tools of this computer instead
+                    of in containers. The Linux packages then need the C
+                    library of this system or a newer one.
   -h, --help        show this help
 
-Runs on Windows only, because the Windows packages need it. The Linux packages
-are built in a container, so Docker Desktop has to be running. The macOS
-packages need a Mac: script/bundle-macos.sh --dmg.
+Runs on Windows and on Linux (x86_64). On Linux everything is built in
+containers, so only Docker or Podman is needed. On Windows the Windows
+packages are built with the tools of the computer and the Linux packages in a
+container, so Docker Desktop has to be running. The macOS packages need a Mac:
+script/bundle-macos.sh --dmg.
 
 All tools are checked before anything is built, and none are installed. If one
 system's build fails, the other is still built, a summary says what failed, and
 the exit code is not zero.
 
-Signing and other variables: see the --help of script\bundle-windows.cmd and
-script/bundle-linux.sh.
+Signing and other variables: see the --help of script/bundle-linux.sh and of
+script\bundle-windows.cmd (on Windows) or script/bundle-windows.sh (on Linux).
 EOT
 }
 
@@ -64,17 +75,29 @@ output_of() {
     esac
 }
 
+# bundle_windows <arguments>: the Windows bundle script of this system.
+# ${array[@]+...} is for bash 4.3 and older, where an empty array counts as unset.
 bundle_windows() {
-    (cd "$ROOT" && MSYS_NO_PATHCONV=1 cmd.exe /d /c 'script\bundle-windows.cmd' "$@")
+    if [ "$ON_WINDOWS" = 1 ]; then
+        (cd "$ROOT" && MSYS_NO_PATHCONV=1 cmd.exe /d /c 'script\bundle-windows.cmd' "$@")
+    else
+        bash "$ROOT/script/bundle-windows.sh" ${container_args[@]+"${container_args[@]}"} "$@"
+    fi
+}
+
+bundle_linux() {
+    bash "$ROOT/script/bundle-linux.sh" ${container_args[@]+"${container_args[@]}"} "$@"
 }
 
 FORMATS=""
 CHECK_ONLY=0
 VERSION=""
 LINUX_ARCH=x86_64
+ON_WINDOWS=0
+container_args=(--container)
 
 main() {
-    local arg fmt out windows=() linux=() windows_args=() linux_args=(--container) failed=0 ok=1
+    local arg fmt out windows=() linux=() windows_args=() linux_args=() failed=0 ok=1 no_container=0
 
     for arg in "$@"; do
         case "$arg" in
@@ -87,6 +110,7 @@ main() {
                 windows_args+=(--skip-extension)
                 linux_args+=(--skip-extension)
                 ;;
+            --no-container) no_container=1 ;;
             deb | flatpak | appimage | rpm | win-zip | setup-exe) FORMATS="$FORMATS $arg" ;;
             *) usage_error "unknown argument: $arg" ;;
         esac
@@ -98,18 +122,25 @@ main() {
     if ! wanted setup-exe; then windows_args+=(--portable-only); fi
 
     case "$(uname -s)" in
-        MINGW* | MSYS*) ;;
-        *) die "$PROG runs on Windows only, because the Windows packages can only be built there. On this system use script/bundle-linux.sh or script/bundle-macos.sh." ;;
+        MINGW* | MSYS*)
+            ON_WINDOWS=1
+            [ "$no_container" = 0 ] || usage_error "--no-container is for Linux: on Windows the Linux packages can only be built in a container"
+            ;;
+        Linux)
+            [ "$(uname -m)" = x86_64 ] || die "$PROG builds x86_64 packages and this machine is $(uname -m). Use script/bundle-linux.sh for the Linux packages of this machine."
+            if [ "$no_container" = 1 ]; then container_args=(); fi
+            ;;
+        *) die "$PROG runs on Windows and Linux, and this is $(uname -s). On a Mac use script/bundle-macos.sh." ;;
     esac
     VERSION=$(workspace_version)
     step "Lumiere Sync $VERSION: ${windows[*]} ${linux[*]}"
 
     # --- tool check: everything, before the first long build ----------------
     if [ "${#windows[@]}" -gt 0 ]; then
-        bundle_windows --check "${windows_args[@]}" || ok=0
+        bundle_windows --check ${windows_args[@]+"${windows_args[@]}"} || ok=0
     fi
     if [ "${#linux[@]}" -gt 0 ]; then
-        bash "$ROOT/script/bundle-linux.sh" --check "${linux_args[@]}" "${linux[@]}" || ok=0
+        bundle_linux --check ${linux_args[@]+"${linux_args[@]}"} "${linux[@]}" || ok=0
     fi
     [ "$ok" = 1 ] || die "something is missing (see above). Nothing was built."
     if [ "$CHECK_ONLY" = 1 ]; then
@@ -119,7 +150,7 @@ main() {
 
     # Remove this version's old packages, so that whatever is there at the end
     # was made by this run.
-    for fmt in "${windows[@]}" "${linux[@]}"; do
+    for fmt in ${windows[@]+"${windows[@]}"} ${linux[@]+"${linux[@]}"}; do
         out=$(output_of "$fmt")
         rm -f "$out" "$out.asc"
     done
@@ -128,15 +159,15 @@ main() {
     # One after the other: both use all processor cores, and both write
     # extension/dist and SHA256SUMS.
     if [ "${#windows[@]}" -gt 0 ]; then
-        bundle_windows "${windows_args[@]}" || warn "the Windows build failed (see above)"
+        bundle_windows ${windows_args[@]+"${windows_args[@]}"} || warn "the Windows build failed (see above)"
     fi
     if [ "${#linux[@]}" -gt 0 ]; then
-        bash "$ROOT/script/bundle-linux.sh" "${linux_args[@]}" "${linux[@]}" ||
+        bundle_linux ${linux_args[@]+"${linux_args[@]}"} "${linux[@]}" ||
             warn "the Linux build failed, at least in part (see above)"
     fi
 
     step "Packages of Lumiere Sync $VERSION"
-    for fmt in "${windows[@]}" "${linux[@]}"; do
+    for fmt in ${windows[@]+"${windows[@]}"} ${linux[@]+"${linux[@]}"}; do
         out=$(output_of "$fmt")
         # SHA256SUMS is written last, so a file that is not in it is unfinished.
         if [ -s "$out" ] && grep -qF "  ${out##*/}" "$DIST/SHA256SUMS" 2>/dev/null; then

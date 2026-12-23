@@ -25,6 +25,7 @@ actions!(
         CopyAcross,
         MoveAcross,
         OpenSelected,
+        ViewEdit,
         GoUp,
         Refresh,
         SelectAll,
@@ -143,6 +144,7 @@ shortcuts! {
 
     [FILES, Some(FILE_PANE), "tab", "tab", SwitchPane, "Move to the other file list"]
     [FILES, Some(FILE_PANE), "enter", "enter", OpenSelected, "Open the folder or file"]
+    [FILES, Some(FILE_PANE), "f4", "f4", ViewEdit, "View or edit the selected file; a file of a remote is uploaded again after you save it"]
     [FILES, Some(FILE_PANE), "backspace", "backspace", GoUp, "Go to the folder above"]
     [FILES, Some(FILE_PANE), "f5", "f5", CopyAcross, "Copy the selection to the other side"]
     [FILES, Some(FILE_PANE), "f6", "f6", MoveAcross, "Move the selection to the other side"]

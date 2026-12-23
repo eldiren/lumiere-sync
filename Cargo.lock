@@ -6138,7 +6138,7 @@ checksum = "4050469837a6ff301cd14c1f8f24f88549e6d548f24f64e2148eb0f72cebc51f"
 
 [[package]]
 name = "ls-app"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "async-trait",
  "axum",
@@ -6149,6 +6149,7 @@ dependencies = [
  "gpui-kit",
  "hyper",
  "hyper-util",
+ "image",
  "keepawake",
  "libunftp",
  "ls-backend-s3",
@@ -6186,7 +6187,7 @@ dependencies = [
 
 [[package]]
 name = "ls-backend-ftp"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "async-stream",
  "async-trait",
@@ -6209,7 +6210,7 @@ dependencies = [
 
 [[package]]
 name = "ls-backend-s3"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "async-stream",
  "async-trait",
@@ -6239,7 +6240,7 @@ dependencies = [
 
 [[package]]
 name = "ls-backend-sftp"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "async-trait",
  "bytes",
@@ -6258,7 +6259,7 @@ dependencies = [
 
 [[package]]
 name = "ls-backend-storj"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "async-stream",
  "async-trait",
@@ -6274,7 +6275,7 @@ dependencies = [
 
 [[package]]
 name = "ls-backends"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "aes 0.8.4",
  "async-trait",
@@ -6321,7 +6322,7 @@ dependencies = [
 
 [[package]]
 name = "ls-bench"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "async-trait",
  "axum",
@@ -6355,7 +6356,7 @@ dependencies = [
 
 [[package]]
 name = "ls-cli"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "axum",
  "chrono",
@@ -6380,7 +6381,7 @@ dependencies = [
 
 [[package]]
 name = "ls-config"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "argon2 0.5.3",
  "base64 0.22.1",
@@ -6398,7 +6399,7 @@ dependencies = [
 
 [[package]]
 name = "ls-engine"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "async-trait",
  "axum",
@@ -6421,7 +6422,7 @@ dependencies = [
 
 [[package]]
 name = "ls-ipc"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "fs4",
  "interprocess",
@@ -6441,7 +6442,7 @@ dependencies = [
 
 [[package]]
 name = "ls-remotes"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "aes 0.8.4",
  "async-trait",
@@ -6466,7 +6467,7 @@ dependencies = [
 
 [[package]]
 name = "ls-sync"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "async-trait",
  "bytes",
@@ -6489,7 +6490,7 @@ dependencies = [
 
 [[package]]
 name = "ls-testkit"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "async-stream",
  "async-trait",
@@ -6502,7 +6503,7 @@ dependencies = [
 
 [[package]]
 name = "ls-update"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "ed25519-dalek",
  "getrandom 0.4.4",
@@ -6512,7 +6513,7 @@ dependencies = [
 
 [[package]]
 name = "ls-vfs"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "async-trait",
  "bytes",
@@ -6524,7 +6525,7 @@ dependencies = [
 
 [[package]]
 name = "ls-xfer"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "async-trait",
  "blake3",

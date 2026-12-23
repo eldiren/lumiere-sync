@@ -136,6 +136,27 @@ impl Render for BusyWindow {
     }
 }
 
+/// The name the desktop knows this app by: the name of its `.desktop` file,
+/// and the `WM_CLASS` (X11) or app id (Wayland) of its windows.
+pub(crate) const APP_ID: &str = "app.lumiere_sync.LumiereSync";
+
+/// Tell the desktop which app a window belongs to, so that the taskbar shows
+/// its icon and groups its windows.
+///
+/// On X11 the icon itself is also attached to the window: an AppImage that was
+/// not installed has no `.desktop` file for the taskbar to find the icon in.
+fn identify_window(options: &mut WindowOptions) {
+    options.app_id = Some(APP_ID.into());
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        const ICON_PNG: &[u8] = include_bytes!("../../../resources/icons/png/icon-128.png");
+        match image::load_from_memory_with_format(ICON_PNG, image::ImageFormat::Png) {
+            Ok(icon) => options.icon = Some(std::sync::Arc::new(icon.into_rgba8())),
+            Err(e) => tracing::warn!("the window icon could not be read: {e}"),
+        }
+    }
+}
+
 pub fn open_busy_window(text: String, cx: &mut App) -> Task<gpui_kit::Result<(AnyWindowHandle, Entity<BusyWindow>)>> {
     let mut options = WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(Bounds::centered(None, size(px(560.), px(280.)), cx))),
@@ -144,6 +165,7 @@ pub fn open_busy_window(text: String, cx: &mut App) -> Task<gpui_kit::Result<(An
     if let Some(titlebar) = options.titlebar.as_mut() {
         titlebar.title = Some("Lumiere Sync".into());
     }
+    identify_window(&mut options);
     gpui_kit::open_window(options, cx, move |window, cx| {
         window.set_window_title("Lumiere Sync");
         cx.new(|_| BusyWindow { text: text.into() })
@@ -169,6 +191,7 @@ pub fn open_main_window(
     if let Some(titlebar) = options.titlebar.as_mut() {
         titlebar.title = Some("Lumiere Sync".into());
     }
+    identify_window(&mut options);
     gpui_kit::open_window(options, cx, move |window, cx| {
         window.set_window_title("Lumiere Sync");
         let shell = cx.new(|cx| Shell::new(channels, window, cx));

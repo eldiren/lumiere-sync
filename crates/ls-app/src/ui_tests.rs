@@ -78,9 +78,11 @@ impl TestApp {
 
     pub fn click(&self, cx: &mut TestAppContext, id: &str) {
         let name = gpui_kit::ElementId::Name(gpui_kit::SharedString::from(id.to_string()));
-        // The sidebar registers its entries as a child of the id they were given.
+        // The sidebar registers its entries as a child of the id they were given,
+        // numbered by group: the pages are the first group, About the second.
         let id = if id.starts_with("nav-") {
-            gpui_kit::ElementId::NamedChild(std::sync::Arc::new(name), "0-0".into())
+            let group = if id == "nav-about" { "1-0" } else { "0-0" };
+            gpui_kit::ElementId::NamedChild(std::sync::Arc::new(name), group.into())
         } else {
             name
         };

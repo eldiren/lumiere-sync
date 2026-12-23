@@ -1,9 +1,24 @@
 # Changelog
 
-Notable changes to Lumiere Sync. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and version numbers follow [Semantic Versioning](https://semver.org/).
+Notable changes to Lumiere Sync.
 
-## [Unreleased]
+## [1.0.1] - 2026-12-22
+
+### Added
+
+- **View / Edit for files on a remote,** in the right-click menu of the file list and on F4. The
+  file is fetched and opens in its own program. After each save the app asks whether to upload it.
+  - The question warns first if the copy on the remote changed in the meantime.
+  - "Finish editing" stops watching the file after the upload.
+  - The app asks before it opens a program or script, or fetches a file over 256 MiB.
+  - Changes that were not uploaded stay on this computer; copies left alone for a week are removed.
+- The version is shown in the navigation list, under "About". Choosing it opens the About dialog.
+
+### Fixed
+
+- A folder of this computer saved as a remote was taken for the same place as the computer itself.
+  Copies between the two failed with a wrong path.
+- On Linux the taskbar showed no icon for the app's windows and did not group them.
 
 ## [1.0.0] - 2026-12-21
 

@@ -178,12 +178,13 @@ package_extension() {
     step "Building the browser extension"
     (cd "$ROOT" && node extension/build.mjs)
     mkdir -p "$dest"
-    for f in "$ROOT"/extension/dist/*.zip; do
+    # Only the archives of this version: extension/dist can hold older ones.
+    for f in "$ROOT"/extension/dist/*-"$(workspace_version)".zip; do
         [ -f "$f" ] || continue
         cp "$f" "$dest/"
         found=1
     done
-    [ "$found" = 1 ] || die "node extension/build.mjs produced no extension/dist/*.zip"
+    [ "$found" = 1 ] || die "node extension/build.mjs produced no extension/dist/*-$(workspace_version).zip"
 }
 
 # --- icons ------------------------------------------------------------------

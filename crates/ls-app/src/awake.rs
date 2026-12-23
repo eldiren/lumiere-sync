@@ -33,7 +33,7 @@ impl SystemAwake {
                         .idle(true)
                         .reason("Transfers are running")
                         .app_name("Lumiere Sync")
-                        .app_reverse_domain("app.lumiere_sync.LumiereSync")
+                        .app_reverse_domain(crate::APP_ID)
                         .create();
                     match request {
                         Ok(k) => {

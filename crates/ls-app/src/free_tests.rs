@@ -175,6 +175,10 @@ async fn the_window_never_asks_for_money_keys_or_ratings_and_about_says_what_the
     assert!(app.focused(cx, "about-close"));
     app.press(cx, "escape");
     assert!(!app.has(cx, "about-close"));
+    // The navigation list shows the version, and its entry opens About too.
+    app.click(cx, "nav-about");
+    assert!(app.has(cx, "about-close"), "the version in the navigation list opens About");
+    app.press(cx, "escape");
     app.press(cx, &format!("{modifier}-6"));
     app.click(cx, "settings-about");
     assert_eq!(app.label(cx, "about-name").as_deref(), Some("Lumiere Sync"));

@@ -309,8 +309,9 @@ function Invoke-Bundle([string[]]$Argv, [string]$ScriptPath) {
     else {
         Write-Step 'Building the browser extension'
         Invoke-Tool 'node' @('extension/build.mjs') $root
-        $zips = @(Get-ChildItem -Path (Join-Path $root 'extension\dist\*.zip') -ErrorAction SilentlyContinue)
-        if ($zips.Count -eq 0) { throw 'node extension/build.mjs produced no extension\dist\*.zip' }
+        # Only the archives of this version: extension\dist can hold older ones.
+        $zips = @(Get-ChildItem -Path (Join-Path $root "extension\dist\*-$version.zip") -ErrorAction SilentlyContinue)
+        if ($zips.Count -eq 0) { throw "node extension/build.mjs produced no extension\dist\*-$version.zip" }
         $extensionDir = Join-Path $stage 'extension'
         New-Item -ItemType Directory -Force -Path $extensionDir | Out-Null
         foreach ($zip in $zips) { Copy-Item -LiteralPath $zip.FullName -Destination $extensionDir }

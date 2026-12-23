@@ -120,6 +120,23 @@ if it is interrupted, some objects are at the old name and some at the new one. 
 On local disks deleted files go to the recycle bin unless you pass `--permanent`. On remote
 storage deletion is permanent, and `lsync` says so before it asks.
 
+### Viewing and editing a file on a remote
+
+In the app, select a file on a remote and choose **View / Edit** from the right-click menu, or
+press F4. The file is copied to this computer and opens in the program your system uses for it.
+The fetch is an ordinary job in the queue.
+
+The copy is watched. When you save it, the app asks whether to upload it, and replaces the file
+on the remote if you say yes. You can save and upload as often as you like. Tick **Finish
+editing** to stop watching the file; after an upload the copy on this computer is then removed.
+
+Before it asks, the app checks the file on the remote. If that file changed after you opened it,
+the question says so, and uploading is no longer the default answer.
+
+If you choose not to upload, the copy with your changes stays in the app's cache folder. Copies
+that nobody touched for a week are removed when the app starts. Programs and scripts, and files
+over 256 MiB, are asked about before they are opened.
+
 ## Downloads
 
 ```

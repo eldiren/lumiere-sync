@@ -731,3 +731,99 @@ async fn share_links_of_the_session_are_listed_with_their_expiry(cx: &mut TestAp
     app.press(cx, "escape");
     app.finish(cx);
 }
+
+// ----- view and edit a file of a remote (VFS-2) -------------------------------
+
+#[gpui_kit::test]
+async fn a_file_of_a_remote_is_edited_here_and_uploaded_after_a_save(cx: &mut TestAppContext) {
+    use crate::files::edit::Phase;
+    let app = TestApp::start(cx).await;
+    let server = app.folder("server");
+    std::fs::write(server.join("page.html"), b"<p>old</p>").unwrap();
+    std::fs::create_dir(server.join("assets")).unwrap();
+    let remotes = ls_config::Remotes {
+        version: 1,
+        list: vec![ls_config::Remote {
+            name: "media".into(),
+            kind: ls_config::RemoteKind::Local { path: server.to_string_lossy().into_owned() },
+            max_connections: 0,
+        }],
+        rejected: vec![],
+    };
+    cx.update(|cx| crate::bridge::Shared::get(cx).update(cx, |s, cx| s.save_remotes(remotes, cx))).unwrap();
+    let pane = app.shell.read_with(cx, |shell, cx| shell.files.read(cx).pane(Side::Right).clone());
+    let top = Location::new("media", ls_vfs::VPath::root());
+    app.with(cx, |window, cx| pane.update(cx, |pane, cx| pane.navigate(top.clone(), window, cx)));
+    app.wait(cx, "the remote to be listed", |_, cx| pane.read(cx).names(cx) == ["assets", "page.html"]);
+    let file = top.join("page.html").unwrap();
+    let edits = app.shell.read_with(cx, |shell, _| shell.edits.clone());
+    let phase = |cx: &mut TestAppContext| edits.read_with(cx, |e, _| e.phase_of(&file));
+    // Two looks: a copy is asked about once it has stopped changing.
+    let look = |cx: &mut TestAppContext| {
+        for _ in 0..2 {
+            app.with(cx, |window, cx| edits.update(cx, |e, cx| e.check(window, cx)));
+        }
+    };
+
+    // The menu has the entry; a folder is not opened.
+    app.click(cx, "right-row-assets");
+    app.press(cx, "shift-f10");
+    assert!(app.with(cx, |window, _| !window.find_all_by_label("View / Edit").is_empty()));
+    app.press(cx, "escape");
+    app.press(cx, "f4");
+    assert_eq!(phase(cx), None);
+
+    // F4 on the file: it is fetched into the cache and opened in its program.
+    app.click(cx, "right-row-page.html");
+    app.press(cx, "f4");
+    app.wait(cx, "the file to be fetched and opened", |_, cx| edits.read(cx).phase_of(&file) == Some(Phase::Watching));
+    let copy = edits.read_with(cx, |e, _| e.copy_of(&file).unwrap().to_path_buf());
+    assert!(copy.starts_with(app.core.paths.edit_cache_dir()) && copy.ends_with("page.html"), "{copy:?}");
+    assert_eq!(std::fs::read(&copy).unwrap(), b"<p>old</p>");
+    assert_eq!(cx.opened_path().as_deref(), Some(copy.as_path()));
+
+    // Nothing was saved: nothing is asked.
+    look(cx);
+    assert!(!app.has(cx, "edit-upload"));
+
+    // Saved: the question comes with the keyboard on Upload; Enter uploads.
+    std::fs::write(&copy, b"<p>new and longer</p>").unwrap();
+    look(cx);
+    app.wait(cx, "the question after a save", |window, _| window.try_find("edit-upload").is_some());
+    assert_eq!(app.label(cx, "edit-text-1").as_deref(), Some("Upload it to media? It replaces the file there."));
+    assert!(app.focused(cx, "edit-upload"));
+    app.press(cx, "enter");
+    app.wait(cx, "the upload", |_, _| std::fs::read(server.join("page.html")).unwrap() == b"<p>new and longer</p>");
+    app.wait(cx, "the file to be watched again", |_, cx| {
+        edits.read(cx).phase_of(&file) == Some(Phase::Watching) && edits.read(cx).knows_remote(&file)
+    });
+    look(cx);
+    assert!(!app.has(cx, "edit-upload"), "what was uploaded is not asked about again");
+
+    // Someone else changed the file on the remote, and it is saved here too: the
+    // question says so, and Enter is on the answer that replaces nothing.
+    std::fs::write(server.join("page.html"), b"<p>theirs</p>").unwrap();
+    std::fs::write(&copy, b"<p>mine</p>").unwrap();
+    look(cx);
+    app.wait(cx, "the question with the warning", |window, _| window.try_find("edit-upload").is_some());
+    let warning = app.label(cx, "edit-text-1").unwrap();
+    assert!(warning.contains("has also changed since you opened it"), "{warning}");
+    assert!(app.focused(cx, "edit-keep"));
+    app.press(cx, "enter");
+    assert!(!app.has(cx, "edit-upload"));
+    assert_eq!(phase(cx), Some(Phase::Watching));
+    look(cx);
+    assert!(!app.has(cx, "edit-upload"), "declined: not asked again until the next save");
+    assert_eq!(std::fs::read(server.join("page.html")).unwrap(), b"<p>theirs</p>");
+
+    // Saved once more, uploaded with "Finish editing": the copy goes and the watching stops.
+    std::fs::write(&copy, b"<p>mine, final</p>").unwrap();
+    look(cx);
+    app.wait(cx, "the question", |window, _| window.try_find("edit-upload").is_some());
+    app.click(cx, "edit-finish");
+    app.click(cx, "edit-upload");
+    app.wait(cx, "the last upload", |_, cx| edits.read(cx).phase_of(&file).is_none());
+    assert_eq!(std::fs::read(server.join("page.html")).unwrap(), b"<p>mine, final</p>");
+    assert!(!copy.exists(), "the copy was removed");
+    app.finish(cx);
+}

@@ -1,5 +1,6 @@
 //! The Files page: two panes side by side, and the transfers between them.
 
+pub mod edit;
 pub mod extras;
 pub mod model;
 pub mod pane;

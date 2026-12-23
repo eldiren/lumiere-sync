@@ -84,6 +84,7 @@ pub fn file_menu(menu: PopupMenu, selected: usize, share_links: bool) -> PopupMe
     let not_one = selected != 1;
     let mut menu = menu
         .menu_with_disabled("Open", Box::new(keys::OpenSelected), not_one)
+        .menu_with_disabled("View / Edit", Box::new(keys::ViewEdit), not_one)
         .separator()
         .menu_with_disabled("Copy to the other side", Box::new(keys::CopyAcross), none)
         .menu_with_disabled("Move to the other side", Box::new(keys::MoveAcross), none)

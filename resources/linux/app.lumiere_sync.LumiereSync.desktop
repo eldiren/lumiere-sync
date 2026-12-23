@@ -10,3 +10,4 @@ Terminal=false
 Categories=Network;FileTransfer;Utility;
 Keywords=sftp;ftp;s3;storj;sync;download;transfer;
 StartupNotify=true
+StartupWMClass=app.lumiere_sync.LumiereSync

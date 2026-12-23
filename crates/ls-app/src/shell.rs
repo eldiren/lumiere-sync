@@ -97,6 +97,8 @@ pub struct Shell {
     state: Entity<AppState>,
     queue: Entity<QueueModel>,
     pub files: Entity<FilesPage>,
+    /// VFS-2: the files of remotes that are open for editing.
+    pub edits: Entity<crate::files::edit::Edits>,
     sync_center: Entity<sync::center::SyncCenter>,
     queue_page: Entity<JobList>,
     pub downloads: Entity<DownloadsPage>,
@@ -131,6 +133,8 @@ impl Shell {
         let queue = cx.new(QueueModel::new);
         cx.set_global(SharedQueue(queue.clone()));
         let sync_center = sync::center::SyncCenter::install(cx);
+        let edits = cx.new(|cx| crate::files::edit::Edits::new(window, cx));
+        cx.set_global(crate::files::edit::SharedEdits(edits.clone()));
         let Channels { mut host, mut prompts, mut events } = channels;
 
         let queue_for_events = queue.clone();
@@ -230,6 +234,7 @@ impl Shell {
             sync_center,
             queue,
             files: cx.new(|cx| FilesPage::new(window, cx)),
+            edits,
             queue_page: cx.new(|cx| JobList::new(JobFilter::All, cx)),
             downloads: cx.new(|cx| DownloadsPage::new(window, cx)),
             sync: cx.new(|cx| sync::SyncPage::new(window, cx)),
@@ -634,7 +639,23 @@ impl Render for Shell {
                         Sidebar::new("navigation")
                             .w(px(210.))
                             .header(SidebarHeader::new().child(div().font_semibold().child("Lumiere Sync")))
-                            .child(SidebarGroup::new("Go to").child(SidebarMenu::new().children(items))),
+                            .child(SidebarGroup::new("Go to").child(SidebarMenu::new().children(items)))
+                            .child(
+                                // The version is readable here without opening anything.
+                                SidebarGroup::new("About").child(
+                                    SidebarMenu::new().child(
+                                        SidebarMenuItem::new(format!("Version {}", crate::about::VERSION))
+                                            .id("nav-about")
+                                            .icon(IconName::Info)
+                                            .accessibility_label(format!(
+                                                "About Lumiere Sync, version {} ({})",
+                                                crate::about::VERSION,
+                                                keys::display("shift-f1")
+                                            ))
+                                            .on_click(|_, window, cx| crate::about::open_about(window, cx)),
+                                    ),
+                                ),
+                            ),
                     )
                     .child(div().id("page").flex_1().min_w_0().min_h_0().child(self.page_view())),
             )

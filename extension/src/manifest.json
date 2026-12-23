@@ -3,7 +3,7 @@
   "name": "__MSG_extName__",
   "short_name": "Lumiere Sync",
   "description": "__MSG_extDescription__",
-  "version": "0.0.0",
+  "version": "1.0.1",
   "default_locale": "en",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqkAKJhrjUosp3hG2OyyKB9EC7KBWfp1HNU0SwS79YI9mnP4D7bxnhtvATsm0gl4MrkXzo5SVzWXONJd7qiyPseWNYLa0nyaRQYVp8j4rb+mwTk+lvVBtn4gxINgtJISXpoDnfA+yqnLAkwaTupOW3lWbVPKkyylZRiiPb1pqeubtymHEfFHCJ/qxv/sVD1n1dlBnsxyd7Z3Bt1zVTOqrBhpAH7rMhJRAjopmAvdFwAJKKyOKFTIRiEYcTMeGjiVADsHo62fR35n/Fss2CA2WH5fX8+TdY5zxTTTgRJNc7Qwgd9QUAJgSDAiplEX087NwKvzAKDzcld4wpNk7zzH2VwIDAQAB",
   "minimum_chrome_version": "116",

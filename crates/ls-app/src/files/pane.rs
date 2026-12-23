@@ -619,18 +619,38 @@ impl FilePane {
             self.navigate(target, window, cx);
             cx.emit(PaneEvent::Entered(row.name.clone()));
         } else if target.is_local() {
-            match ls_backends::LocalBackend::whole_machine().os_path(&target.path) {
-                Ok(path) => cx.open_with_system(&path),
-                Err(e) => report_problem(e.message, cx),
-            }
+            open_local(&target, cx);
         } else {
             window.push_notification(
                 Notification::info(format!(
-                    "“{}” is on {}. Copy it to this computer to open it.",
+                    "“{}” is on {}. Choose View / Edit (F4) to open it here and upload what you change, or copy it to this computer.",
                     row.name, self.location.remote
                 )),
                 cx,
             );
+        }
+    }
+
+    /// VFS-2: open the selected file in its program. A file of a remote is fetched
+    /// first and watched, so that what is saved can be uploaded again.
+    pub fn view_edit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let rows = self.selected_rows(cx);
+        let [row] = rows.as_slice() else {
+            window.push_notification(Notification::info("Select one file to view or edit."), cx);
+            return;
+        };
+        if row.is_dir() {
+            window.push_notification(
+                Notification::info(format!("“{}” is a folder. Select a file to view or edit.", row.name)),
+                cx,
+            );
+            return;
+        }
+        let Ok(target) = self.location.join(&row.name) else { return };
+        if target.is_local() {
+            open_local(&target, cx);
+        } else {
+            super::edit::open(target, row.size, window, cx);
         }
     }
 
@@ -1164,6 +1184,14 @@ impl FilePane {
     }
 }
 
+/// Open a file of this computer in the program the system uses for it.
+fn open_local(target: &Location, cx: &mut App) {
+    match ls_backends::LocalBackend::whole_machine().os_path(&target.path) {
+        Ok(path) => cx.open_with_system(&path),
+        Err(e) => report_problem(e.message, cx),
+    }
+}
+
 impl Render for FilePane {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         if std::mem::take(&mut self.path_is_old) {
@@ -1425,6 +1453,7 @@ impl Render for FilePane {
                     .on_action(cx.listener(|this, _: &keys::SearchHere, window, cx| this.search(window, cx)))
                     .on_action(cx.listener(|this, _: &keys::BatchRename, window, cx| this.batch_rename(window, cx)))
                     .on_action(cx.listener(|this, _: &keys::QuickPreview, window, cx| this.preview(window, cx)))
+                    .on_action(cx.listener(|this, _: &keys::ViewEdit, window, cx| this.view_edit(window, cx)))
                     .on_action(cx.listener(|this, _: &CopyFiles, window, cx| this.copy_files(false, window, cx)))
                     .on_action(cx.listener(|this, _: &CutFiles, window, cx| this.copy_files(true, window, cx)))
                     .on_action(cx.listener(|this, _: &PasteFiles, window, cx| this.paste_files(window, cx)))
