@@ -305,6 +305,17 @@ pub fn display_path(loc: &Location) -> String {
     if loc.is_local() && cfg!(windows) && loc.path.depth() == 1 { format!("{s}\\") } else { s }
 }
 
+/// Where a folder called `name` would be created inside `parent`, or why it cannot be.
+pub fn folder_to_create(parent: &Location, name: &str) -> Result<Location, String> {
+    if windows_names(parent) {
+        if parent.path.is_root() {
+            return Err("Open a drive there first.".into());
+        }
+        check_name_at(name, true)?;
+    }
+    parent.join(name).map_err(|e| e.message)
+}
+
 /// A short name for the place: the folder name, or the storage name at the top.
 pub fn place_label(loc: &Location) -> String {
     match (loc.is_local(), loc.path.is_root()) {

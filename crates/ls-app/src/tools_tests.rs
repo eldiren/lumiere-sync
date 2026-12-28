@@ -342,10 +342,11 @@ async fn space_previews_text_and_says_when_a_file_is_too_large(cx: &mut TestAppC
 }
 
 #[gpui_kit::test]
-async fn browsing_together_follows_and_switches_itself_off(cx: &mut TestAppContext) {
+async fn browsing_together_follows_and_offers_to_create_missing_folders(cx: &mut TestAppContext) {
     let app = TestApp::start(cx).await;
     let (left, right) = (app.folder("left"), app.folder("right"));
     std::fs::create_dir_all(left.join("shared").join("only-left")).unwrap();
+    std::fs::create_dir_all(left.join("shared").join("made").join("deep")).unwrap();
     std::fs::create_dir_all(right.join("Shared")).unwrap();
     app.open_folder(cx, Side::Left, &left);
     app.open_folder(cx, Side::Right, &right);
@@ -365,14 +366,42 @@ async fn browsing_together_follows_and_switches_itself_off(cx: &mut TestAppConte
     wait_listed(&app, cx, Side::Right, &right);
     assert!(files(&app, cx, |f, _| f.browsing_together()));
 
-    // A folder the other side does not have: it switches itself off and says so.
+    // A folder the other side does not have: it asks, and creating it goes on together.
     app.click(cx, "left-row-shared");
     app.press(cx, "enter");
     wait_listed(&app, cx, Side::Left, &left.join("shared"));
     wait_listed(&app, cx, Side::Right, &right.join("Shared"));
+    app.click(cx, "left-row-made");
+    app.press(cx, "enter");
+    wait_listed(&app, cx, Side::Left, &left.join("shared").join("made"));
+    app.wait(cx, "the question", |window, _| window.try_find("confirm-text").is_some());
+    assert!(!right.join("Shared").join("made").exists(), "nothing is created before the answer");
+    app.click(cx, "ok");
+    wait_listed(&app, cx, Side::Right, &right.join("Shared").join("made"));
+    assert!(right.join("Shared").join("made").is_dir());
+    assert!(files(&app, cx, |f, _| f.browsing_together()));
+    // A folder that cannot be created (a file has its name): it says why and switches itself off.
+    std::fs::write(right.join("Shared").join("made").join("deep"), b"a file").unwrap();
+    app.click(cx, "left-row-deep");
+    app.press(cx, "enter");
+    app.wait(cx, "the question", |window, _| window.try_find("confirm-text").is_some());
+    app.click(cx, "ok");
+    app.wait(cx, "browsing together to switch itself off", |_, cx| {
+        !app.shell.read(cx).files.read(cx).browsing_together()
+    });
+    assert!(app.label(cx, "files-message").unwrap().contains("“deep” could not be created on the right side"));
+    assert_eq!(shown(&app, cx, Side::Right), at(&right.join("Shared").join("made")));
+    app.open_folder(cx, Side::Left, &left.join("shared"));
+    app.open_folder(cx, Side::Right, &right.join("Shared"));
+    app.click(cx, "browse-together");
+
+    // Not creating it switches browsing together off and says so.
     app.click(cx, "left-row-only-left");
     app.press(cx, "enter");
     wait_listed(&app, cx, Side::Left, &left.join("shared").join("only-left"));
+    app.wait(cx, "the question", |window, _| window.try_find("confirm-text").is_some());
+    app.press(cx, "escape");
+    assert!(!right.join("Shared").join("only-left").exists());
     app.wait(cx, "browsing together to switch itself off", |_, cx| {
         !app.shell.read(cx).files.read(cx).browsing_together()
     });
@@ -390,6 +419,37 @@ async fn browsing_together_follows_and_switches_itself_off(cx: &mut TestAppConte
     // The checkbox turns it on too.
     app.click(cx, "browse-together");
     assert!(files(&app, cx, |f, _| f.browsing_together()));
+    app.finish(cx);
+}
+
+#[gpui_kit::test]
+async fn only_files_of_this_computer_can_be_revealed(cx: &mut TestAppContext) {
+    use crate::files::pane::path_on_this_computer;
+    use crate::files::table::REVEAL_LABEL;
+    let app = TestApp::start(cx).await;
+    let dir = app.folder("work");
+    std::fs::write(dir.join("a.txt"), b"a").unwrap();
+    let saved = ls_config::Remote {
+        name: "disk".into(),
+        kind: ls_config::RemoteKind::Local { path: dir.to_string_lossy().into_owned() },
+        max_connections: 0,
+    };
+    app.with(cx, |_, cx| {
+        crate::bridge::Shared::get(cx).update(cx, |s, cx| {
+            let mut remotes = s.remotes.clone();
+            remotes.upsert(saved).unwrap();
+            s.save_remotes(remotes, cx).unwrap();
+        });
+        let file = ls_vfs::VPath::parse("a.txt").unwrap();
+        assert_eq!(path_on_this_computer(&at(&dir.join("a.txt")), cx), Some(dir.join("a.txt")));
+        // A folder of this computer that was saved as a remote counts; anything else does not.
+        assert_eq!(path_on_this_computer(&Location::new("disk", file.clone()), cx), Some(dir.join("a.txt")));
+        assert_eq!(path_on_this_computer(&Location::new("elsewhere", file), cx), None);
+    });
+    app.open_folder(cx, Side::Left, &dir);
+    app.click(cx, "left-row-a.txt");
+    app.press(cx, "shift-f10");
+    assert!(app.with(cx, |window, _| !window.find_all_by_label(REVEAL_LABEL).is_empty()));
     app.finish(cx);
 }
 

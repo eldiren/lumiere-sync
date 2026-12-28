@@ -9,7 +9,7 @@ such as rclone, uplink, rsync and scp. Written in Rust, with a [GPUI](https://ww
 accounts, trials, paid editions, nag screens or advertising, and every feature is available to
 everyone.
 
-> **Status: 1.0.1.** It is built and tested on macOS, Windows 10 and Linux. Keep a
+> **Status: 1.0.2.** It is built and tested on macOS, Windows 10 and Linux. Keep a
 > second copy of anything important. [docs/STATUS.md](docs/STATUS.md) lists exactly what was checked
 > and what was not.
 

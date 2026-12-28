@@ -96,7 +96,8 @@ fn opt(s: &str) -> Option<String> {
     (!s.trim().is_empty()).then(|| s.trim().to_string())
 }
 
-fn expand_home(p: &str) -> std::path::PathBuf {
+/// A path as saved for a remote, with `~` at the start written out.
+pub fn expand_home(p: &str) -> std::path::PathBuf {
     if let Some(rest) = p.strip_prefix("~/").or_else(|| p.strip_prefix("~\\"))
         && let Some(home) = std::env::home_dir()
     {

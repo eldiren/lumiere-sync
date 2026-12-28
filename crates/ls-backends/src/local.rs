@@ -289,13 +289,10 @@ impl Backend for LocalBackend {
         &self.caps
     }
     fn endpoint_id(&self) -> String {
-        // Paths of a rooted backend start at its root, so it is not the same
-        // place as the whole machine or as a backend with another root: a
-        // server-side copy or a rename between them would use the wrong paths.
-        match &self.root {
-            Some(r) => format!("local:{}", r.to_string_lossy()),
-            None => "local".into(),
-        }
+        // One computer, whatever folder a backend starts in. `full_path` tells the
+        // folders apart: `ls_vfs::same_paths` keeps renames and server-side copies
+        // from mixing them up, and `ls_vfs::is_within` sees where they overlap.
+        "local".into()
     }
     fn full_path(&self, p: &VPath) -> VPath {
         let Some(root) = &self.root else { return p.clone() };
@@ -782,13 +779,25 @@ mod tests {
 
     #[test]
     fn a_folder_used_as_a_remote_is_not_the_same_place_as_the_whole_machine() {
-        // Equal ids allow a server-side copy or a rename between two backends,
-        // which is only right when a path means the same thing in both.
+        // A server-side copy or a rename between two backends is only right
+        // when a path means the same thing in both.
         let whole = LocalBackend::whole_machine();
         let (a, b) = (LocalBackend::rooted("/srv/a"), LocalBackend::rooted("/srv/b"));
-        assert_eq!(whole.endpoint_id(), LocalBackend::whole_machine().endpoint_id());
-        assert_eq!(a.endpoint_id(), LocalBackend::rooted("/srv/a").endpoint_id());
-        assert_ne!(a.endpoint_id(), whole.endpoint_id());
-        assert_ne!(a.endpoint_id(), b.endpoint_id());
+        assert!(ls_vfs::same_paths(&whole, &LocalBackend::whole_machine()));
+        assert!(ls_vfs::same_paths(&a, &LocalBackend::rooted("/srv/a")));
+        assert!(!ls_vfs::same_paths(&a, &whole));
+        assert!(!ls_vfs::same_paths(&a, &b));
+    }
+
+    #[test]
+    fn overlapping_folders_are_seen_through_different_roots() {
+        let whole = LocalBackend::whole_machine();
+        let (a, b) = (LocalBackend::rooted("/srv/a"), LocalBackend::rooted("/srv/b"));
+        let (top, x) = (VPath::root(), VPath::parse("x").unwrap());
+        let a_in_whole = LocalBackend::vpath_for(Path::new("/srv/a")).unwrap();
+        assert!(ls_vfs::is_same_item(&whole, &a_in_whole, &a, &top));
+        assert!(ls_vfs::is_within(&whole, &a_in_whole, &a, &x));
+        assert!(!ls_vfs::is_within(&a, &x, &whole, &a_in_whole));
+        assert!(!ls_vfs::is_within(&a, &top, &b, &x));
     }
 }

@@ -866,6 +866,36 @@ impl FilePane {
         window.push_notification(Notification::info(what), cx);
     }
 
+    /// UI-2: show the selected item (or the folder shown) in the system's file manager.
+    pub fn reveal(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let selected = self.selected_locations(cx);
+        let target = match selected.as_slice() {
+            [] => self.location.clone(),
+            [one] => one.clone(),
+            _ => {
+                window.push_notification(Notification::info("Select one file or folder to show."), cx);
+                return;
+            }
+        };
+        let Some(path) = path_on_this_computer(&target, cx) else {
+            let text = if target.is_local() {
+                "Open a drive first.".to_string()
+            } else {
+                format!("{} is not on this computer, so its files cannot be shown there.", target.remote)
+            };
+            window.push_notification(Notification::info(text), cx);
+            return;
+        };
+        if !path.exists() {
+            report_problem(format!("“{}” is no longer there.", path.display()), cx);
+        } else if path.parent().is_some() {
+            cx.reveal_path(&path);
+        } else {
+            // The top has no folder above it to be shown in.
+            cx.open_with_system(&path);
+        }
+    }
+
     /// UI-2: what the storage says about the selected item.
     pub fn properties(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let rows = self.selected_rows(cx);
@@ -1185,6 +1215,19 @@ impl FilePane {
 }
 
 /// Open a file of this computer in the program the system uses for it.
+/// Where `at` is on this computer, a folder of this computer saved as a remote included.
+pub fn path_on_this_computer(at: &Location, cx: &App) -> Option<std::path::PathBuf> {
+    let backend = if at.is_local() {
+        ls_backends::LocalBackend::whole_machine()
+    } else {
+        match &Shared::get(cx).read(cx).remotes.get(&at.remote)?.kind {
+            ls_config::RemoteKind::Local { path } => ls_backends::LocalBackend::rooted(ls_remotes::expand_home(path)),
+            _ => return None,
+        }
+    };
+    backend.os_path(&at.path).ok().map(crate::queue::plain_os_path)
+}
+
 fn open_local(target: &Location, cx: &mut App) {
     match ls_backends::LocalBackend::whole_machine().os_path(&target.path) {
         Ok(path) => cx.open_with_system(&path),
@@ -1216,6 +1259,7 @@ impl Render for FilePane {
         let show_hidden = d.listing.show_hidden;
         let selected_count = d.selection.len();
         let share_links = d.share_links;
+        let on_this_computer = path_on_this_computer(&self.location, cx).is_some();
         let at_top = self.location.parent().is_none();
         let bookmarked = self.is_bookmarked(cx);
         let (copy_label, move_label) = match self.side {
@@ -1458,6 +1502,7 @@ impl Render for FilePane {
                     .on_action(cx.listener(|this, _: &CutFiles, window, cx| this.copy_files(true, window, cx)))
                     .on_action(cx.listener(|this, _: &PasteFiles, window, cx| this.paste_files(window, cx)))
                     .on_action(cx.listener(|this, _: &CopyPath, window, cx| this.copy_path(window, cx)))
+                    .on_action(cx.listener(|this, _: &keys::Reveal, window, cx| this.reveal(window, cx)))
                     .on_action(cx.listener(|this, _: &Properties, window, cx| this.properties(window, cx)))
                     .on_action(cx.listener(|this, _: &ShareLink, window, cx| this.share_link(window, cx)))
                     .on_action(cx.listener(|this, _: &FocusPath, window, cx| {
@@ -1515,7 +1560,7 @@ impl Render for FilePane {
                             cx.emit(PaneEvent::Dropped { files: files.clone(), move_: window.modifiers().shift });
                         }
                     }))
-                    .context_menu(move |menu, _, _| file_menu(menu, selected_count, share_links))
+                    .context_menu(move |menu, _, _| file_menu(menu, selected_count, share_links, on_this_computer))
                     .child(body),
             )
             .child(

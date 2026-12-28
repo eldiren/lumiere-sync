@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
-version = "1.0.1"
+version = "1.0.2"
 edition = "2024"
 license = "GPL-3.0-only"
 
@@ -35,3 +35,4 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 opt-level = 1
+debug = false

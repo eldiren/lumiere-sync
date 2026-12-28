@@ -35,6 +35,7 @@ actions!(
         CutFiles,
         PasteFiles,
         CopyPath,
+        Reveal,
         Properties,
         FocusPath,
         ToggleHidden,
@@ -159,6 +160,7 @@ shortcuts! {
     [FILES, Some(FILE_PANE), "ctrl-r", "cmd-r", Refresh, "Read the folder again"]
     [FILES, Some(FILE_PANE), "ctrl-l", "cmd-l", FocusPath, "Type a path"]
     [FILES, Some(FILE_PANE), "ctrl-shift-c", "cmd-shift-c", CopyPath, "Copy the path of the selection as text"]
+    [FILES, Some(FILE_PANE), "ctrl-shift-r", "cmd-shift-r", Reveal, "Show the selected item in the file manager of this computer"]
     [FILES, Some(FILE_PANE), "alt-enter", "cmd-i", Properties, "Show the properties of the selected item"]
     [FILES, Some(FILE_PANE), "ctrl-h", "cmd-shift-.", ToggleHidden, "Show or hide hidden files"]
     [FILES, Some(FILE_PANE), "alt-down", "alt-down", ChoosePlace, "Choose this computer, a saved remote or a bookmark"]

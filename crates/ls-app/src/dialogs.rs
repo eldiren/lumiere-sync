@@ -371,6 +371,7 @@ struct ConfirmBody {
     ok_label: SharedString,
     danger: bool,
     on_ok: Dismiss,
+    on_cancel: Dismiss,
     cancel_focus: FocusHandle,
     ok_focus: FocusHandle,
     dialog: Rc<Cell<Option<DialogId>>>,
@@ -384,13 +385,20 @@ impl ConfirmBody {
     }
 }
 
+impl ConfirmBody {
+    fn cancel(&self, window: &mut Window, cx: &mut App) {
+        self.close(window, cx);
+        (self.on_cancel)(window, cx);
+    }
+}
+
 impl Render for ConfirmBody {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let mut ok = Button::new("ok").label(self.ok_label.clone()).track_focus(&self.ok_focus);
         ok = if self.danger { ok.danger() } else { ok.primary() };
         v_flex()
             .key_context(keys::DIALOG)
-            .on_action(cx.listener(|this, _: &DialogCancel, window, cx| this.close(window, cx)))
+            .on_action(cx.listener(|this, _: &DialogCancel, window, cx| this.cancel(window, cx)))
             .gap_3()
             .child(crate::ui::text("confirm-text", self.description.clone()).text_sm())
             .child(
@@ -401,7 +409,7 @@ impl Render for ConfirmBody {
                         Button::new("cancel")
                             .label("Cancel")
                             .track_focus(&self.cancel_focus)
-                            .on_click(cx.listener(|this, _, window, cx| this.close(window, cx))),
+                            .on_click(cx.listener(|this, _, window, cx| this.cancel(window, cx))),
                     )
                     .child(ok.on_click(cx.listener(|this, _, window, cx| {
                         this.close(window, cx);
@@ -423,15 +431,37 @@ pub fn confirm(
     cx: &mut App,
     on_ok: impl Fn(&mut Window, &mut App) + 'static,
 ) {
-    let title = title.into();
+    let question = Confirm { title: title.into(), description: description.into(), ok_label: ok_label.into(), danger };
+    confirm_or(question, window, cx, on_ok, |_, _| {});
+}
+
+/// What [`confirm_or`] asks.
+pub struct Confirm {
+    pub title: SharedString,
+    pub description: SharedString,
+    pub ok_label: SharedString,
+    /// The action cannot be taken back: the keyboard starts on Cancel.
+    pub danger: bool,
+}
+
+/// Like [`confirm`], for a question where Cancel (or Escape) does something too.
+pub fn confirm_or(
+    question: Confirm,
+    window: &mut Window,
+    cx: &mut App,
+    on_ok: impl Fn(&mut Window, &mut App) + 'static,
+    on_cancel: impl Fn(&mut Window, &mut App) + 'static,
+) {
+    let Confirm { title, description, ok_label, danger } = question;
     let dialog = Rc::new(Cell::new(None));
     let (cancel_focus, ok_focus) = (cx.focus_handle(), cx.focus_handle());
     let first_focus = if danger { cancel_focus.clone() } else { ok_focus.clone() };
     let body = cx.new(|_| ConfirmBody {
-        description: description.into(),
-        ok_label: ok_label.into(),
+        description,
+        ok_label,
         danger,
         on_ok: Rc::new(on_ok),
+        on_cancel: Rc::new(on_cancel),
         cancel_focus,
         ok_focus,
         dialog: dialog.clone(),

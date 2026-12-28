@@ -22,6 +22,7 @@ use gpui_kit::{
 use ls_config::{Bookmark, Place};
 use ls_engine::{Dest, JobSpec, Location};
 use pane::{FilePane, PaneEvent, TabAction};
+use std::collections::VecDeque;
 use table::Side;
 use tools::{MAX_TABS, SavedSide, SavedTabs};
 
@@ -158,14 +159,27 @@ struct TabSet {
     active: usize,
 }
 
+/// UI-4: the way one side still has to go to be where the other one is.
+struct Follow {
+    side: Side,
+    /// The folder the names start from, once it is known.
+    from: Option<Location>,
+    /// Folders to go into, one inside the other. They wait while the side is being read.
+    names: VecDeque<SharedString>,
+    /// The first of `names` does not exist: the person is asked, or it is being created.
+    creating: bool,
+}
+
 pub struct FilesPage {
     sides: [TabSet; 2],
     /// The list the keyboard was last in.
     active: Side,
     /// UI-4: opening a folder on one side opens the folder of the same name on the other.
     browse_together: bool,
-    /// The other side is still reading; it follows into this folder once it has.
-    pending_follow: Option<(Side, SharedString)>,
+    /// Where the other side still has to go.
+    follow: Option<Follow>,
+    /// Changes when `follow` is dropped, so that a late answer about it is recognised.
+    follow_id: u64,
     /// UI-4: rows are marked against the other side.
     compare: bool,
     /// The last thing the page had to say (why browsing together switched itself off, for one).
@@ -231,7 +245,8 @@ impl FilesPage {
             sides: [TabSet { tabs: vec![], active: 0 }, TabSet { tabs: vec![], active: 0 }],
             active: Side::Left,
             browse_together: false,
-            pending_follow: None,
+            follow: None,
+            follow_id: 0,
             compare: false,
             message: None,
             pane_subscriptions: vec![],
@@ -347,7 +362,7 @@ impl FilesPage {
         }
         set.active = tab;
         set.tabs[tab].update(cx, |pane, cx| pane.ensure_loaded(cx));
-        self.pending_follow = None;
+        self.forget_follow();
         if had_keyboard {
             self.focus_pane(Some(side), window, cx);
         }
@@ -397,7 +412,7 @@ impl FilesPage {
 
     pub fn set_browse_together(&mut self, on: bool, cx: &mut Context<Self>) {
         self.browse_together = on;
-        self.pending_follow = None;
+        self.forget_follow();
         self.message = on.then(|| {
             "Browsing together is on: opening a folder, or going up, on one side does the same on the other.".into()
         });
@@ -429,25 +444,188 @@ impl FilesPage {
 
     fn stop_browsing_together(&mut self, why: String, cx: &mut Context<Self>) {
         self.browse_together = false;
-        self.pending_follow = None;
+        self.forget_follow();
         crate::log::info("files", None, &format!("browsing together switched off: {why}"));
         self.say(format!("Browsing together was switched off: {why}"), cx);
     }
 
-    /// The other side opens the folder called `name`, if it has one.
+    /// Forget where the other side still had to go. A folder that is being created is not opened any more.
+    fn forget_follow(&mut self) {
+        self.follow = None;
+        self.follow_id += 1;
+    }
+
+    /// The other side goes into the folder called `name` too, as soon as it can.
     fn follow_into(&mut self, follower: Side, name: &SharedString, window: &mut Window, cx: &mut Context<Self>) {
-        let pane = self.pane(follower).clone();
-        if pane.read(cx).is_loading() {
-            self.pending_follow = Some((follower, name.clone()));
+        if self.follow.as_ref().is_some_and(|f| f.side != follower) {
+            self.forget_follow();
+        }
+        let from = self.pane(follower).read(cx).known_location().cloned();
+        let follow =
+            self.follow.get_or_insert_with(|| Follow { side: follower, from, names: VecDeque::new(), creating: false });
+        follow.names.push_back(name.clone());
+        self.continue_follow(window, cx);
+    }
+
+    /// The next step of the side that follows: open the folder, or ask to create it when there is none.
+    fn continue_follow(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(follow) = &self.follow else { return };
+        let side = follow.side;
+        let pane = self.pane(side).clone();
+        if follow.creating || pane.read(cx).is_loading() {
             return;
         }
-        self.pending_follow = None;
-        match pane.read(cx).folder_named(name, cx) {
-            Some(folder) => pane.update(cx, |pane, cx| pane.navigate(folder, window, cx)),
-            None => self.stop_browsing_together(
-                format!("the {} side has no folder called “{name}”. Both sides stay where they are.", follower.id()),
-                cx,
-            ),
+        // The person took this side elsewhere in the meantime.
+        if follow.from.as_ref().is_some_and(|from| from != pane.read(cx).location()) {
+            self.forget_follow();
+            return;
+        }
+        let Some(name) = follow.names.front().cloned() else {
+            self.forget_follow();
+            return;
+        };
+        if pane.read(cx).error().is_some() {
+            self.stop_browsing_together(format!("the folder on the {} side could not be read.", side.id()), cx);
+            return;
+        }
+        match pane.read(cx).folder_named(&name, cx) {
+            Some(folder) => self.follow_to(folder, window, cx),
+            None => self.ask_to_create(side, name, window, cx),
+        }
+    }
+
+    /// The side that follows opens `folder`, which is the next one on its way.
+    fn follow_to(&mut self, folder: Location, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(follow) = &mut self.follow else { return };
+        follow.names.pop_front();
+        follow.from = Some(folder.clone());
+        let side = follow.side;
+        if follow.names.is_empty() {
+            self.forget_follow();
+        }
+        self.pane(side).clone().update(cx, |pane, cx| pane.navigate(folder, window, cx));
+    }
+
+    /// The side that follows has no folder called `name`: create it, or stop browsing together.
+    fn ask_to_create(&mut self, side: Side, name: SharedString, window: &mut Window, cx: &mut Context<Self>) {
+        let parent = self.pane(side).read(cx).location().clone();
+        let target = match model::folder_to_create(&parent, &name) {
+            Ok(target) => target,
+            Err(why) => {
+                self.stop_browsing_together(
+                    format!(
+                        "the {} side has no folder called “{name}”, and it cannot be created there. {why}",
+                        side.id()
+                    ),
+                    cx,
+                );
+                return;
+            }
+        };
+        if let Some(follow) = &mut self.follow {
+            follow.creating = true;
+        }
+        let id = self.follow_id;
+        let question = dialogs::Confirm {
+            title: format!("Create “{name}” on the {} side?", side.id()).into(),
+            description: format!(
+                "There is no folder called “{name}” in {}. Create it to go on browsing together. Cancel switches browsing together off, and the {} side stays where it is.",
+                model::display_path(&parent),
+                side.id()
+            )
+            .into(),
+            ok_label: "Create folder".into(),
+            danger: false,
+        };
+        let (page, cancelled_page) = (cx.entity().downgrade(), cx.entity().downgrade());
+        let missing = name.clone();
+        dialogs::confirm_or(
+            question,
+            window,
+            cx,
+            move |window, cx| {
+                let core = Core::get(cx).clone();
+                let engine = core.engine.clone();
+                let asked = target.clone();
+                let made = core.spawn(async move {
+                    let backend = engine.backend(&asked.remote).await?;
+                    backend.mkdir(&asked.path).await
+                });
+                let (page, name, target) = (page.clone(), name.clone(), target.clone());
+                window
+                    .spawn(cx, async move |cx| {
+                        let made = match made.await {
+                            Ok(Ok(())) => Ok(()),
+                            Ok(Err(e)) => Err(e.message),
+                            Err(e) => Err(e.to_string()),
+                        };
+                        let _ = page.update_in(cx, |page, window, cx| {
+                            page.folder_created(id, side, &name, target, made, window, cx)
+                        });
+                    })
+                    .detach();
+            },
+            move |_, cx| {
+                let _ = cancelled_page.update(cx, |page, cx| {
+                    if page.follow_id == id {
+                        page.stop_browsing_together(
+                            format!(
+                                "the {} side has no folder called “{missing}”. Both sides stay where they are.",
+                                side.id()
+                            ),
+                            cx,
+                        );
+                    }
+                });
+            },
+        );
+    }
+
+    /// The answer of the storage after [`Self::ask_to_create`].
+    #[allow(clippy::too_many_arguments)]
+    fn folder_created(
+        &mut self,
+        id: u64,
+        side: Side,
+        name: &SharedString,
+        target: Location,
+        made: Result<(), String>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let parent = target.parent();
+        if made.is_ok() {
+            // Every tab that shows the folder above lists the new one.
+            for pane in self.all_panes() {
+                if Some(pane.read(cx).location()) == parent.as_ref() {
+                    pane.update(cx, |pane, cx| pane.refresh(cx));
+                }
+            }
+        }
+        let still_there = Some(self.pane(side).read(cx).location()) == parent.as_ref();
+        if let Err(why) = made {
+            crate::log::error("files", None, &format!("creating {target} failed: {why}"));
+            let problem = format!("“{name}” could not be created on the {} side: {why}", side.id());
+            if self.follow_id == id {
+                self.stop_browsing_together(problem, cx);
+            } else {
+                report_problem(problem, cx);
+            }
+            return;
+        }
+        if self.follow_id != id {
+            return;
+        }
+        if !still_there {
+            self.forget_follow();
+            return;
+        }
+        let Some(follow) = &mut self.follow else { return };
+        follow.creating = false;
+        self.say(format!("“{name}” was created on the {} side. Browsing together goes on.", side.id()), cx);
+        // The person may have left the folder again before it was created here.
+        if self.follow.as_ref().and_then(|f| f.names.front()) == Some(name) {
+            self.follow_to(target, window, cx);
         }
     }
 
@@ -473,10 +651,8 @@ impl FilesPage {
             PaneEvent::Listed => {
                 if shown {
                     self.compare_again(cx);
-                    if let Some((follower, name)) = self.pending_follow.clone()
-                        && follower == side
-                    {
-                        self.follow_into(follower, &name, window, cx);
+                    if self.follow.as_ref().is_some_and(|f| f.side == side) {
+                        self.continue_follow(window, cx);
                     }
                 }
                 return;
@@ -496,7 +672,14 @@ impl FilesPage {
             PaneEvent::WentUp => {
                 self.active = side;
                 if self.browse_together {
-                    self.pending_follow = None;
+                    // The other side has not gone into the folder that was left: now it need not.
+                    if let Some(follow) = &mut self.follow
+                        && follow.side != side
+                        && follow.names.pop_back().is_some()
+                    {
+                        return;
+                    }
+                    self.forget_follow();
                     let other = self.pane(side.other()).clone();
                     if !other.update(cx, |pane, cx| pane.go_up_quietly(window, cx)) {
                         self.stop_browsing_together(
@@ -557,7 +740,7 @@ impl FilesPage {
                 self.pane(self.active).clone().update(cx, |pane, cx| pane.navigate(at, window, cx))
             }
             places::Target::Pair { left, right } => {
-                self.pending_follow = None;
+                self.forget_follow();
                 for (side, at) in [(Side::Left, left), (Side::Right, right)] {
                     self.pane(side).clone().update(cx, |pane, cx| pane.navigate(at, window, cx));
                 }

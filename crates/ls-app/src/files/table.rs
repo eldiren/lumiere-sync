@@ -77,9 +77,19 @@ pub struct FileTable {
     pub compare: Option<super::tools::OtherSide>,
 }
 
+/// What showing an item in the system's file manager is called on this system.
+pub const REVEAL_LABEL: &str = if cfg!(target_os = "macos") {
+    "Reveal in Finder"
+} else if cfg!(windows) {
+    "Reveal in File Explorer"
+} else {
+    "Reveal in file manager"
+};
+
 /// The menu of a file list (UI-2). Its entries are the same actions as the
 /// keys, so the two always do the same thing. `selected`: how many rows are selected.
-pub fn file_menu(menu: PopupMenu, selected: usize, share_links: bool) -> PopupMenu {
+/// `on_this_computer`: the system's file manager can show them.
+pub fn file_menu(menu: PopupMenu, selected: usize, share_links: bool, on_this_computer: bool) -> PopupMenu {
     let none = selected == 0;
     let not_one = selected != 1;
     let mut menu = menu
@@ -100,6 +110,9 @@ pub fn file_menu(menu: PopupMenu, selected: usize, share_links: bool) -> PopupMe
         .menu("New folder", Box::new(keys::NewFolder))
         .separator()
         .menu("Copy path", Box::new(keys::CopyPath));
+    if on_this_computer {
+        menu = menu.menu_with_disabled(REVEAL_LABEL, Box::new(keys::Reveal), selected > 1);
+    }
     if share_links {
         menu = menu.menu_with_disabled("Share link…", Box::new(keys::ShareLink), not_one);
     }
@@ -267,10 +280,11 @@ impl TableDelegate for FileTable {
         _: usize,
         menu: PopupMenu,
         _: &mut Window,
-        _: &mut Context<TableState<Self>>,
+        cx: &mut Context<TableState<Self>>,
     ) -> PopupMenu {
         // The pane selects the row that was clicked, so the menu is about the selection.
-        file_menu(menu, self.selection.len().max(1), self.share_links)
+        let on_this_computer = super::pane::path_on_this_computer(&self.location, cx).is_some();
+        file_menu(menu, self.selection.len().max(1), self.share_links, on_this_computer)
     }
 
     fn render_td(

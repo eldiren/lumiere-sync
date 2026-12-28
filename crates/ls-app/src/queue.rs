@@ -1392,7 +1392,7 @@ struct JobExtra {
 }
 
 /// `\\?\C:\x` is what the file layer uses; the shell wants `C:\x`.
-fn plain_os_path(p: std::path::PathBuf) -> std::path::PathBuf {
+pub fn plain_os_path(p: std::path::PathBuf) -> std::path::PathBuf {
     let s = p.to_string_lossy();
     match s.strip_prefix(r"\\?\") {
         Some(rest) if !rest.starts_with("UNC") => rest.into(),

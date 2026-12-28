@@ -2,6 +2,21 @@
 
 Notable changes to Lumiere Sync.
 
+## [1.0.2] - 2026-12-28
+
+### Added
+
+- **Browse together offers to create a missing folder.** When the other side has no folder of the
+  same name, the app asks whether to create it there. Cancel switches browsing together off, as before.
+- **Reveal in Finder** (File Explorer on Windows, the file manager on Linux) in the right-click menu
+  of the file list, and on Ctrl+Shift+R (Cmd+Shift+R on macOS), for files on this computer.
+
+### Fixed
+
+- A folder of this computer that was also saved as a remote could be copied or moved into itself, and a
+  sync job accepted two such folders that overlap. Both are refused again. This was broken in 1.0.1.
+- Browsing together could lose its place when folders were opened faster than the other side was read.
+
 ## [1.0.1] - 2026-12-22
 
 ### Added

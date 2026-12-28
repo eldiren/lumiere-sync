@@ -265,13 +265,13 @@ async fn the_file_menu_and_the_prompts_work_from_the_keyboard(cx: &mut TestAppCo
     app.press(cx, "enter");
     app.wait(cx, "the rename", |_, _| dir.join("final.txt").exists() && !dir.join("draft.txt").exists());
 
-    // Alt+Enter shows the properties; Enter (on Close) puts them away.
+    // Alt+Enter (Cmd+I on macOS) shows the properties; Enter (on Close) puts them away.
     app.wait(cx, "the list to show the new name", |_, cx| {
         app.shell.read(cx).files.read(cx).pane(Side::Left).read(cx).names(cx) == ["final.txt"]
     });
     app.press(cx, "home");
     assert_eq!(app.selected(cx, Side::Left), ["final.txt"]);
-    app.press(cx, "alt-enter");
+    app.press(cx, if cfg!(target_os = "macos") { "cmd-i" } else { "alt-enter" });
     app.wait(cx, "the properties", |window, _| window.try_find("facts-close").is_some());
     assert_eq!(app.label(cx, "fact-0").as_deref(), Some("Name: final.txt"));
     let size = app.with(cx, |window, _| {
